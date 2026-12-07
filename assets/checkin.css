@@ -63,18 +63,28 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin: 0 0 1rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.checkin-levels li {
+.checkin-levels:empty { display: none; }
+.checkin-levels li { flex: none; }
+.checkin-level-chip {
   display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
-  padding: 0.25rem 0.65rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--accent-soft);
+  color: var(--text);
+  font: inherit;
   font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
 }
+.checkin-level-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
 .checkin-levels-count { font-weight: 700; }
 
 /* Search and filter stay on screen while scrolling the list. */

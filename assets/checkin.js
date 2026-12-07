@@ -20,6 +20,9 @@
   let passcode = storageGet(KEY_STORAGE);
   let state = { week: '', levels: [], players: [] };
   let filter = 'away';
+  // Levels chosen from the level chips (any number); narrows the list on every
+  // tab except Need level, where no one has a level.
+  const levelFilter = new Set();
   let query = '';
   let editing = null;
 
@@ -321,27 +324,30 @@
     const here = state.players.filter(p => p.here);
     $('checkin-counts').textContent = `${here.length} here of ${state.players.length}`;
 
-    const levelsList = $('checkin-levels');
-    levelsList.replaceChildren();
+    // Chips count players per level within the current tab, and filter the
+    // list when tapped. Levels typed in the sheet that aren't in the dropdown
+    // are added at the end. No chips on Need level: no one there has a level.
+    const inTab = state.players.filter(FILTERS[filter]);
     const counts = new Map();
-    here.forEach(p => counts.set(p.level || '', (counts.get(p.level || '') || 0) + 1));
-    // Players with no level are counted on the Need level filter instead.
-    state.levels.forEach(level => {
-      const n = counts.get(level);
-      if (n) {
-        const item = el('li');
-        item.append(el('span', 'checkin-levels-name', level || 'No level'), el('span', 'checkin-levels-count', String(n)));
-        levelsList.append(item);
+    inTab.forEach(p => {
+      if (p.level) {
+        counts.set(p.level, (counts.get(p.level) || 0) + 1);
       }
     });
-    // Levels typed in the sheet that aren't in the dropdown.
-    counts.forEach((n, level) => {
-      if (level && !state.levels.includes(level)) {
-        const item = el('li');
-        item.append(el('span', 'checkin-levels-name', level), el('span', 'checkin-levels-count', String(n)));
-        levelsList.append(item);
-      }
-    });
+    const useLevels = filter !== 'unleveled';
+    const chipLevels = !useLevels ? [] : [...state.levels, ...[...counts.keys()].filter(l => !state.levels.includes(l))]
+      // Keep selected chips even at zero, so they can be switched off.
+      .filter(level => counts.get(level) || levelFilter.has(level));
+    $('checkin-levels').replaceChildren(...chipLevels.map(level => {
+      const button = el('button', 'checkin-level-chip');
+      button.type = 'button';
+      button.dataset.level = level;
+      button.setAttribute('aria-pressed', String(levelFilter.has(level)));
+      button.append(el('span', 'checkin-levels-name', level), el('span', 'checkin-levels-count', String(counts.get(level) || 0)));
+      const item = el('li');
+      item.append(button);
+      return item;
+    }));
 
     const unleveled = state.players.filter(needsLevel).length;
     const badge = $('checkin-unleveled-count');
@@ -349,8 +355,9 @@
     badge.hidden = unleveled === 0;
 
     const q = query.trim().toLowerCase();
-    const shown = state.players
-      .filter(FILTERS[filter])
+    const levelsOn = useLevels && levelFilter.size > 0;
+    const shown = inTab
+      .filter(p => !levelsOn || levelFilter.has(p.level))
       .filter(p => !q || p.name.toLowerCase().includes(q))
       .sort(byName);
 
@@ -370,6 +377,9 @@
       }
       else if (q) {
         text = `No one matching “${query.trim()}” in this view.`;
+      }
+      else if (levelsOn) {
+        text = `No one at ${[...levelFilter].join(' or ')} in this view.`;
       }
       else if (!state.players.length) {
         text = 'No players yet. Paste sign-ups under Host tools.';
@@ -589,14 +599,31 @@
     render();
   });
 
-  document.querySelectorAll('.checkin-filter button').forEach(button => {
-    button.addEventListener('click', () => {
-      filter = button.dataset.filter;
-      document.querySelectorAll('.checkin-filter button').forEach(b => {
-        b.setAttribute('aria-pressed', String(b === button));
-      });
-      render();
+  function setFilter(name) {
+    filter = name;
+    document.querySelectorAll('.checkin-filter button').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
     });
+    render();
+  }
+
+  document.querySelectorAll('.checkin-filter button').forEach(button => {
+    button.addEventListener('click', () => setFilter(button.dataset.filter));
+  });
+
+  $('checkin-levels').addEventListener('click', (e) => {
+    const chip = e.target.closest('button[data-level]');
+    if (!chip) {
+      return;
+    }
+    const level = chip.dataset.level;
+    if (levelFilter.has(level)) {
+      levelFilter.delete(level);
+    }
+    else {
+      levelFilter.add(level);
+    }
+    render();
   });
 
   $('checkin-add').addEventListener('click', openNew);

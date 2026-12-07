@@ -26,8 +26,6 @@ scripts:
       <span id="checkin-status" class="checkin-status" role="status"></span>
     </div>
     <p id="checkin-counts" class="checkin-counts"></p>
-    <ul id="checkin-levels" class="checkin-levels" aria-label="Checked in by level"></ul>
-
     <div class="checkin-tools">
       <input id="checkin-search" type="search" placeholder="Find a player" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Find a player">
       <div class="checkin-filter" role="group" aria-label="Show">
@@ -36,6 +34,7 @@ scripts:
         <button type="button" data-filter="here" aria-pressed="false">Here</button>
         <button type="button" data-filter="all" aria-pressed="false">All</button>
       </div>
+      <ul id="checkin-levels" class="checkin-levels" aria-label="Players by level. Tap to filter; pick as many as you like."></ul>
     </div>
 
     <ul id="checkin-list" class="checkin-list"></ul>
