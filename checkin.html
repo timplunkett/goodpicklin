@@ -1,0 +1,131 @@
+---
+permalink: /checkin
+title: Check-in
+description: Host check-in for Good Picklin’ open play.
+noindex: true
+body_class: checkin
+stylesheets:
+  - /assets/checkin.css
+scripts:
+  - /assets/checkin.js
+---
+<div id="checkin" data-api="{{ site.checkin_api_url }}">
+  <p id="checkin-boot" class="checkin-muted">Loading…</p>
+
+  <form id="checkin-login" class="section checkin-login" hidden>
+    <h1>Host check-in</h1>
+    <label for="checkin-passcode">Passcode</label>
+    <input id="checkin-passcode" type="password" autocomplete="current-password" required>
+    <p id="checkin-login-error" class="checkin-error" role="alert" hidden></p>
+    <button class="button" type="submit">Open check-in</button>
+  </form>
+
+  <div id="checkin-app" hidden>
+    <div class="checkin-head">
+      <h1 id="checkin-week">Check-in</h1>
+      <span id="checkin-status" class="checkin-status" role="status"></span>
+    </div>
+    <p id="checkin-counts" class="checkin-counts"></p>
+    <ul id="checkin-levels" class="checkin-levels" aria-label="Checked in by level"></ul>
+
+    <div class="checkin-tools">
+      <input id="checkin-search" type="search" placeholder="Find a player" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Find a player">
+      <div class="checkin-filter" role="group" aria-label="Show">
+        <button type="button" data-filter="away" aria-pressed="true">Not here</button>
+        <button type="button" data-filter="unleveled" aria-pressed="false">Need level <span id="checkin-unleveled-count" class="checkin-badge" hidden></span></button>
+        <button type="button" data-filter="here" aria-pressed="false">Here</button>
+        <button type="button" data-filter="all" aria-pressed="false">All</button>
+      </div>
+    </div>
+
+    <ul id="checkin-list" class="checkin-list"></ul>
+    <div id="checkin-empty" class="checkin-empty" hidden>
+      <p id="checkin-empty-text" class="checkin-muted"></p>
+      <button id="checkin-empty-add" class="button" type="button" hidden></button>
+    </div>
+
+    <button id="checkin-add" class="button checkin-add" type="button">Add a player</button>
+
+    <details class="section checkin-host">
+      <summary>Host tools</summary>
+
+      <h2>Add sign-ups</h2>
+      <p class="checkin-muted">Paste names from Ballers, one per line. Anyone already on the list is skipped.</p>
+      <textarea id="checkin-import" rows="6" aria-label="Names to add"></textarea>
+      <button id="checkin-import-go" class="button button--small" type="button">Add names</button>
+
+      <h2>Start a new week</h2>
+      <p class="checkin-muted">Copies the latest week to a new tab with no names and nobody checked in.</p>
+      <button id="checkin-new-week" class="button button--small" type="button">Start new week</button>
+
+      <h2>Finish the week</h2>
+      <p class="checkin-muted">First asks you to update notes for anyone flagged. Then adds everyone checked in to Appearances, adds first-timers to Descriptions, and saves level and notes changes there. Safe to run twice.</p>
+      <label for="checkin-date">Session date</label>
+      <input id="checkin-date" type="date">
+      <button id="checkin-finish" class="button button--small" type="button">Finish week</button>
+
+      <h2>This device</h2>
+      <p class="checkin-muted">The passcode is remembered on this phone. Sign out if it isn’t yours. The passcode itself doesn’t change.</p>
+      <button id="checkin-signout" class="button button--small button--ghost" type="button">Sign out on this device</button>
+    </details>
+  </div>
+
+  <dialog id="checkin-player" class="checkin-dialog" aria-labelledby="checkin-player-name">
+    <form method="dialog">
+      <h2 id="checkin-player-name"></h2>
+      <p id="checkin-player-history" class="checkin-muted"></p>
+      <fieldset>
+        <legend>Level</legend>
+        <div id="checkin-player-levels" class="checkin-level-picker"></div>
+      </fieldset>
+      <label class="checkin-inline checkin-flag"><input id="checkin-player-flag" type="checkbox"> Update notes</label>
+      <label for="checkin-player-notes">Notes</label>
+      <textarea id="checkin-player-notes" rows="2"></textarea>
+      <div class="checkin-dialog-actions">
+        <button class="button button--ghost" type="button" data-close>Cancel</button>
+        <button class="button" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="checkin-new" class="checkin-dialog" aria-labelledby="checkin-new-title">
+    <form method="dialog">
+      <h2 id="checkin-new-title">Add a player</h2>
+      <label for="checkin-new-name">Name</label>
+      <input id="checkin-new-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done">
+      <fieldset>
+        <legend>Level</legend>
+        <div id="checkin-new-levels" class="checkin-level-picker"></div>
+      </fieldset>
+      <label class="checkin-inline"><input id="checkin-new-here" type="checkbox" checked> Checked in</label>
+      <div class="checkin-dialog-actions">
+        <button class="button button--ghost" type="button" data-close>Cancel</button>
+        <button class="button" value="save">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="checkin-review" class="checkin-dialog" aria-labelledby="checkin-review-title">
+    <form method="dialog">
+      <h2 id="checkin-review-title">Update flagged notes</h2>
+      <p class="checkin-muted">Update the notes for players flagged during the session. Saving clears their flags.</p>
+      <div id="checkin-review-list" class="checkin-review-list"></div>
+      <div class="checkin-dialog-actions">
+        <button class="button button--ghost" type="button" data-close>Cancel</button>
+        <button class="button" value="save">Save and continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="checkin-confirm" class="checkin-dialog" aria-labelledby="checkin-confirm-text">
+    <form method="dialog">
+      <p id="checkin-confirm-text"></p>
+      <div class="checkin-dialog-actions">
+        <button class="button button--ghost" type="button" data-close>Cancel</button>
+        <button class="button" value="ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="checkin-toast" class="checkin-toast" role="alert" hidden></div>
+</div>

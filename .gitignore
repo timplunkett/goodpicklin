@@ -11,3 +11,5 @@ node_modules/
 
 # Claude Code
 .claude/
+Claude outputs/
+apps-script/

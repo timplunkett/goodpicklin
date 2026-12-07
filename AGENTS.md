@@ -33,6 +33,8 @@ hard-coding the URL.
 | `_layouts/default.html` | The only layout. Pages can set `stylesheets:`, `scripts:`, `body_class:` and `noindex:` in front matter. |
 | `index.html` | Homepage (persona 2) |
 | `levels.md`, `assets/levels.js`, `assets/levels.css` | Skill level quiz at `/levels` (persona 1) |
+| `checkin.html`, `assets/checkin.js`, `assets/checkin.css` | Host check-in at `/checkin` (noindex, not linked) |
+| `apps-script/Code.gs` | Apps Script web app behind `/checkin` (not published by Jekyll) |
 | `sign.html`, `assets/sign.css`, `assets/qr-*.svg` | Printable court sign at `/sign` (noindex, not linked) |
 | `assets/main.css` | Site-wide styles (plain CSS, light + dark via CSS variables) |
 | `404.html` | Not-found page |
@@ -62,6 +64,30 @@ hard-coding the URL.
   section.
 - The quiz relies on `.questions`, `.level--results` and `#level-show-all`
   starting hidden (`assets/levels.css`); keep those rules.
+
+## Host check-in
+
+`/checkin` is a phone-first check-in list for hosts. Several hosts can use it
+at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
+
+- `apps-script/Code.gs` is pasted into the sheet's Apps Script project and
+  deployed as a web app (Execute as: Me, Who has access: Anyone). Its `/exec`
+  URL goes in `checkin_api_url` in `_config.yml`.
+- Every request carries a shared passcode, checked against the `PASSCODE`
+  script property. The page remembers it per device in `localStorage`.
+- Week tabs are `W1`, `W2`, …; the highest number is the current week. Columns:
+  Here | Name | Level | Notes | History. Level and Notes are lookups into
+  Descriptions until a host types over them. A `Flag` checkbox column (added
+  by the script on first use, found by its header) marks players whose notes
+  need updating; Finish week asks for those notes first and clears the flags.
+- "Finish week" appends checked-in players to the Appearances table, adds
+  first-timers to Descriptions and copies typed level/notes changes there. New
+  rows are inserted *inside* Sheets tables (above the last row) so table
+  references like `Appearances[Name]` include them.
+- Changes to `Code.gs` only take effect after a new deployment version
+  (Deploy → Manage deployments → edit → New version), which keeps the URL.
+- POSTs are sent as `text/plain` JSON: Apps Script can't answer a CORS
+  preflight.
 
 ## Local development
 

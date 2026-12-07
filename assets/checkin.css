@@ -1,0 +1,294 @@
+/* Host check-in (/checkin). Built for one-handed use on a phone at the courts. */
+
+/* .button sets display, which would otherwise beat the hidden attribute. */
+.checkin [hidden] { display: none !important; }
+
+/* Hosts don't need the public nav or footer here; give the list the room. */
+.checkin .site-nav,
+.checkin .site-footer { display: none; }
+.checkin main.wrap { padding-top: 0.5rem; padding-bottom: 6rem; }
+
+.checkin button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+.checkin-muted { color: var(--muted); font-size: 0.9375rem; }
+.checkin-error { color: #b3261e; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  .checkin-error { color: #ffb4ab; }
+}
+
+/* Inputs */
+.checkin input[type="text"],
+.checkin input[type="search"],
+.checkin input[type="password"],
+.checkin input[type="date"],
+.checkin textarea {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem; /* 16px+ stops iOS zooming in on focus */
+}
+.checkin textarea { resize: vertical; }
+.checkin label { display: block; margin: 1rem 0 0.35rem; font-weight: 600; }
+
+/* Passcode */
+.checkin-login { max-width: 24rem; margin: 2rem auto; }
+.checkin-login h1 { margin-top: 0; }
+.checkin-login .button { width: 100%; margin-top: 1rem; }
+
+/* Header and counts */
+.checkin-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.checkin-head h1 { margin: 0; font-size: 1.5rem; }
+.checkin-status { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
+.checkin-status[data-kind="busy"] { color: var(--accent); }
+.checkin-status[data-kind="error"] { color: #b3261e; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  .checkin-status[data-kind="error"] { color: #ffb4ab; }
+}
+
+.checkin-counts { margin: 0.25rem 0 0.5rem; font-size: 1.125rem; font-weight: 700; }
+
+.checkin-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.checkin-levels li {
+  display: inline-flex;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.875rem;
+}
+.checkin-levels-count { font-weight: 700; }
+
+/* Search and filter stay on screen while scrolling the list. */
+.checkin-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 -1rem;
+  padding: 0.5rem 1rem;
+  background: var(--bg);
+}
+.checkin-filter {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.checkin-filter button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-height: 3rem;
+  padding: 0.25rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.checkin-badge {
+  min-width: 1.4rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.8125rem;
+}
+.checkin-filter button[aria-pressed="true"] .checkin-badge { background: var(--accent-text); color: var(--accent); }
+.checkin-badge[hidden] { display: none; }
+.checkin-filter button + button { border-left: 1px solid var(--border); }
+.checkin-filter button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+
+/* Player list: the whole left side of a row toggles "here". */
+.checkin-list { margin: 0.5rem 0 1rem; padding: 0; list-style: none; }
+
+.player {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.player.is-here { background: var(--accent-soft); border-color: var(--accent); }
+.player-toggle:active,
+.player-level:active { background: rgb(128 128 128 / 0.15); }
+
+.player-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-check {
+  flex: none;
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+.player.is-here .player-check { background: var(--accent); border-color: var(--accent); }
+.player.is-here .player-check::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  top: 0.25rem;
+  width: 0.45rem;
+  height: 0.9rem;
+  border: solid var(--accent-text);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+.player-text { display: grid; min-width: 0; }
+.player-name { font-size: 1.0625rem; font-weight: 700; }
+.player-meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-meta.is-new { color: var(--accent); font-weight: 600; }
+
+.player-level {
+  flex: none;
+  width: 7.5rem;
+  padding: 0.5rem;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.player.is-here .player-level { border-left-color: var(--accent); }
+.player-level.is-unset { color: var(--accent); text-decoration: underline; }
+
+.checkin-add { width: 100%; }
+.checkin-empty { margin: 1rem 0; }
+.checkin-empty .button { width: 100%; }
+
+/* Host tools */
+.checkin-host { margin-top: 2rem; }
+.checkin-host summary { font-weight: 700; cursor: pointer; }
+.checkin-host h2 { margin: 1.5rem 0 0.25rem; font-size: 1.0625rem; }
+.checkin-host .button { margin-top: 0.75rem; }
+
+/* Dialogs: bottom sheets on phones, so the levels sit under your thumb. */
+.checkin-dialog {
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(100dvh - 1rem);
+  margin: auto 0 0;
+  padding: 1.25rem 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+@media (min-width: 36rem) {
+  .checkin-dialog {
+    width: 28rem;
+    margin: auto;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+}
+.checkin-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.checkin-dialog h2 { margin: 0 0 0.25rem; }
+.checkin-dialog p { margin-bottom: 0; }
+.checkin-dialog fieldset { margin: 1rem 0 0; padding: 0; border: 0; }
+.checkin-dialog legend { padding: 0; font-weight: 600; }
+.checkin-dialog-actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; }
+.checkin-dialog-actions .button { flex: 1; min-height: 3rem; }
+.checkin .checkin-inline { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; margin: 0.5rem 0 0; }
+.checkin-inline input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+
+.checkin .checkin-flag { margin-top: 1rem; font-weight: 600; }
+
+.checkin-review-list { display: grid; gap: 0.25rem; }
+.checkin .checkin-review-item label { display: flex; justify-content: space-between; gap: 1rem; }
+.checkin-review-item .checkin-muted { font-weight: 400; }
+
+.checkin-level-picker {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.checkin-level-option input { position: absolute; opacity: 0; pointer-events: none; }
+.checkin .checkin-level-option label {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+.checkin-level-option label:active { background: var(--accent-soft); }
+.checkin .checkin-level-option--none label { border-style: dashed; color: var(--muted); }
+.checkin-level-option input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.checkin-level-option input:focus-visible + label { outline: 3px solid var(--ball); outline-offset: 2px; }
+
+/* Toast */
+.checkin-toast {
+  pointer-events: none;
+  position: fixed;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10;
+  width: min(100% - 2rem, 28rem);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  transform: translateX(-50%);
+}
+.checkin-toast[data-kind="error"] { background: #b3261e; color: #fff; }
+.checkin-toast[hidden] { display: none; }
