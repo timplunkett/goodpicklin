@@ -11,7 +11,14 @@
   <link rel="icon" href="{{ '/favicon.ico' | relative_url }}" sizes="32x32">
   <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ '/apple-touch-icon.png' | relative_url }}">
-  <link rel="manifest" href="{{ '/site.webmanifest' | relative_url }}">
+  {%- comment -%}
+    Pages can set `manifest:` (and `app_title:`, the home-screen name on iOS)
+    so adding them to the home screen opens that page, not the homepage.
+  {%- endcomment %}
+  <link rel="manifest" href="{{ page.manifest | default: '/site.webmanifest' | relative_url }}">
+  {%- if page.app_title %}
+  <meta name="apple-mobile-web-app-title" content="{{ page.app_title }}">
+  {%- endif %}
   <link rel="stylesheet" href="{{ '/assets/main.css' | relative_url }}">
   {%- for stylesheet in page.stylesheets %}
   <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
