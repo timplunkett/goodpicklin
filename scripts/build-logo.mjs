@@ -5,7 +5,9 @@
 //   2. npm run logo
 //
 // Writes: assets/logo.svg, assets/logo.png, assets/og-image.png,
-// assets/icons/*.png, favicon.svg, favicon.ico and apple-touch-icon.png.
+// assets/icons/*.png, favicon.svg, favicon.ico and apple-touch-icon.png, plus
+// social/profile-picture.png for Instagram and other circular avatars (not
+// published on the site).
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +21,9 @@ const SOURCE = 'design/logo-figma.svg';
 const BG = '#f7f6ee'; // --bg in assets/main.css: behind icons that can't be transparent
 const LETTER_OUTLINE = '#E8F2D0'; // drawn round the letters in dark mode only
 const SHARE = { width: 1200, height: 630, logoHeight: 520 };
+// Circular avatars: the whole logo must sit inside this fraction of the circle's
+// radius, leaving a small margin before the crop.
+const AVATAR = { size: 1080, fill: 0.92 };
 
 // Keeps the dark-green letters visible on dark backgrounds (dark-mode tabs,
 // the site header in dark mode). Applies only to the SVG files.
@@ -104,6 +109,47 @@ async function ico(sizes) {
   return Buffer.concat([header, ...images]);
 }
 
+// Square image for services that crop profile pictures to a circle. Finds the
+// smallest circle that contains every visible pixel of the logo, then scales
+// and centres the logo so that circle fits inside the crop.
+async function profilePicture() {
+  const N = 256;
+  const { data } = await sharp(master).resize(N, N).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const points = [];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (data[(y * N + x) * 4 + 3] > 8) points.push([x + 0.5, y + 0.5]);
+    }
+  }
+  const maxDist = (cx, cy) => points.reduce((m, [x, y]) => Math.max(m, Math.hypot(x - cx, y - cy)), 0);
+  // Search outward from the middle for the centre that needs the smallest circle.
+  let best = { cx: N / 2, cy: N / 2, r: maxDist(N / 2, N / 2) };
+  for (let step = N / 16; step >= 0.25; step /= 2) {
+    let improved = true;
+    while (improved) {
+      improved = false;
+      for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+        const r = maxDist(best.cx + dx, best.cy + dy);
+        if (r < best.r) {
+          best = { cx: best.cx + dx, cy: best.cy + dy, r };
+          improved = true;
+        }
+      }
+    }
+  }
+  const { size, fill } = AVATAR;
+  const k = (size / 2) * fill / best.r; // output px per sample px
+  const logoSize = Math.round(N * k);
+  const offsetX = Math.round(size / 2 - best.cx * k);
+  const offsetY = Math.round(size / 2 - best.cy * k);
+  return sharp({ create: { width: size, height: size, channels: 4, background: BG } })
+    .composite([{ input: await png(logoSize), left: offsetX, top: offsetY }])
+    .flatten({ background: BG })
+    .removeAlpha()
+    .png()
+    .toBuffer();
+}
+
 async function shareImage() {
   const { width: w, height: h, logoHeight } = SHARE;
   return sharp({ create: { width: w, height: h, channels: 4, background: BG } })
@@ -115,6 +161,7 @@ async function shareImage() {
 }
 
 await mkdir(out('assets/icons'), { recursive: true });
+await mkdir(out('social'), { recursive: true });
 
 const files = {
   'assets/logo.svg': webSvg(0.02),
@@ -127,6 +174,7 @@ const files = {
   // Android crops this one to a circle or squircle, so it gets a wider margin.
   'assets/icons/icon-maskable-512.png': await onBackground(512, 0.2),
   'assets/og-image.png': await shareImage(),
+  'social/profile-picture.png': await profilePicture(),
 };
 
 for (const [file, data] of Object.entries(files)) {

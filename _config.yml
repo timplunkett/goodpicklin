@@ -68,4 +68,5 @@ exclude:
   - package-lock.json
   - README.md
   - scripts/
+  - social/
   - vendor/
