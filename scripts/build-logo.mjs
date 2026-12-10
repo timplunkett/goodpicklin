@@ -4,6 +4,8 @@
 //      design/logo-figma.svg (keep the letter layers named G and P).
 //   2. npm run logo
 //
+// Favicons use a flat globe (no gradient) so they stay crisp at tiny sizes.
+//
 // Writes: assets/logo.svg, assets/logo.png, assets/og-image.png,
 // assets/icons/*.png, favicon.svg, favicon.ico and apple-touch-icon.png, plus
 // social/profile-picture.png for Instagram and other circular avatars (not
@@ -20,6 +22,8 @@ const out = (file) => path.join(root, file);
 const SOURCE = 'design/logo-figma.svg';
 const BG = '#f7f6ee'; // --bg in assets/main.css: behind icons that can't be transparent
 const LETTER_OUTLINE = '#E8F2D0'; // drawn round the letters in dark mode only
+// Favicons are tiny, so their globe drops the gradient for this flat colour.
+const FAVICON_GLOBE = '#E8F2D0';
 const SHARE = { width: 1200, height: 630, logoHeight: 520 };
 // Circular avatars: the whole logo must sit inside this fraction of the circle's
 // radius, leaving a small margin before the crop.
@@ -30,6 +34,8 @@ const AVATAR = { size: 1080, fill: 0.92 };
 const DARK_STYLE = `<style>@media (prefers-color-scheme: dark){#G,#P,#letters path{stroke:${LETTER_OUTLINE};stroke-width:10;stroke-linejoin:round;paint-order:stroke}}</style>`;
 
 const source = await readFile(out(SOURCE), 'utf8');
+// Same artwork with every gradient fill (the globe's shading) made flat.
+const flatSource = source.replace(/fill="url\(#[^"]+\)"/g, `fill="${FAVICON_GLOBE}"`);
 const svgTag = source.match(/<svg\b[^>]*>/);
 const viewBox = svgTag?.[0].match(/viewBox="([^"]+)"/);
 if (!viewBox) {
@@ -65,8 +71,8 @@ function setSvgAttrs(svg, box, w, h) {
   });
 }
 
-function webSvg(pad) {
-  let svg = setSvgAttrs(source, squareViewBox(pad));
+function webSvg(pad, src = source) {
+  let svg = setSvgAttrs(src, squareViewBox(pad));
   svg = svg.replace(/<svg\b([^>]*)>/, (tag, attrs) =>
     `<svg${attrs.replace(/\s(role|aria-label)="[^"]*"/g, '')} role="img" aria-label="Good Picklin’ logo">${DARK_STYLE}`);
   return svg;
@@ -74,8 +80,9 @@ function webSvg(pad) {
 
 const rasterSvg = Buffer.from(setSvgAttrs(source, squareViewBox(0), 1024, 1024));
 const master = await sharp(rasterSvg).png().toBuffer(); // 1024×1024, transparent
+const flatMaster = await sharp(Buffer.from(setSvgAttrs(flatSource, squareViewBox(0), 1024, 1024))).png().toBuffer();
 
-const png = (size) => sharp(master).resize(size, size).png().toBuffer();
+const png = (size, from = master) => sharp(from).resize(size, size).png().toBuffer();
 
 // Logo centred on the site background, with `pad` (fraction of the side) around it.
 async function onBackground(size, pad) {
@@ -89,8 +96,8 @@ async function onBackground(size, pad) {
 }
 
 // .ico holding PNG images (supported by every browser that still asks for one).
-async function ico(sizes) {
-  const images = await Promise.all(sizes.map(png));
+async function ico(sizes, from = master) {
+  const images = await Promise.all(sizes.map((size) => png(size, from)));
   const header = Buffer.alloc(6 + 16 * sizes.length);
   header.writeUInt16LE(0, 0);
   header.writeUInt16LE(1, 2);
@@ -165,9 +172,9 @@ await mkdir(out('social'), { recursive: true });
 
 const files = {
   'assets/logo.svg': webSvg(0.02),
-  'favicon.svg': webSvg(0),
+  'favicon.svg': webSvg(0, flatSource),
   'assets/logo.png': await png(512),
-  'favicon.ico': await ico([16, 32, 48]),
+  'favicon.ico': await ico([16, 32, 48], flatMaster),
   'apple-touch-icon.png': await onBackground(180, 0.1),
   'assets/icons/icon-192.png': await onBackground(192, 0.1),
   'assets/icons/icon-512.png': await onBackground(512, 0.1),

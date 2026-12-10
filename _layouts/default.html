@@ -21,13 +21,19 @@
   <header class="site-header">
     <div class="wrap">
       <a class="site-title" href="{{ '/' | relative_url }}">
-        <img class="site-logo" src="{{ '/assets/logo.svg' | relative_url }}" alt="" width="40" height="40">
+        <img class="site-logo" src="{{ '/assets/logo.svg' | relative_url }}" alt="" width="56" height="56">
         {{ site.title }}
       </a>
+      {%- comment -%}
+        The homepage hero has big Sign up and skill level buttons right under
+        the header, so the menu would only repeat them there.
+      {%- endcomment -%}
+      {%- unless page.url == '/' %}
       <nav class="site-nav" aria-label="Main">
         <a href="{{ '/levels' | relative_url }}"{% if page.url == '/levels' %} aria-current="page"{% endif %}>Skill level</a>
         <a class="button button--small" href="{{ site.signup_url }}">Sign up</a>
       </nav>
+      {%- endunless %}
     </div>
   </header>
   <main class="wrap">
