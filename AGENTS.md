@@ -36,7 +36,7 @@ hard-coding the URL.
 | `checkin.html`, `assets/checkin.js`, `assets/checkin.css` | Host check-in at `/checkin` (noindex, not linked) |
 | `apps-script/Code.gs` | Apps Script web app behind `/checkin` (not published by Jekyll) |
 | `sign.html`, `assets/sign.css`, `assets/qr-*.svg` | Printable court sign at `/sign` (noindex, not linked) |
-| `assets/logo.svg`, `assets/logo.png`, `assets/og-image.png`, `assets/icons/`, `favicon.*`, `apple-touch-icon.png` | Logo, favicons, home-screen icons and the link-preview image (listed for Android in `site.webmanifest` and `checkin.webmanifest`). All are generated from `design/logo-figma.svg` by `npm run logo` (`scripts/build-logo.mjs`); don't edit them by hand. |
+| `assets/logo.svg`, `assets/logo-dark.svg` (always outlined; the header picks it in dark mode), `assets/logo.png`, `assets/og-image.png`, `assets/icons/`, `favicon.*`, `apple-touch-icon.png` | Logo, favicons, home-screen icons and the link-preview image (listed for Android in `site.webmanifest` and `checkin.webmanifest`). All are generated from `design/logo-figma.svg` by `npm run logo` (`scripts/build-logo.mjs`); don't edit them by hand. |
 | `design/` | Logo source files from Figma, plus the Ballers logo and Inter fonts used by `npm run story` (not published). Keep the letter layers named `G` and `P`: the dark-mode outline targets them. |
 | `scripts/` | Node tooling, not published |
 | `social/` | Images for social media, not published: `profile-picture.png` (sized for circular crops) from `npm run logo`, and the weekly Instagram story `story-YYYY-MM-DD.png` from `npm run story` (`scripts/build-story.mjs`; always next Saturday, 1:00–3:30 PM, dark style; `--date YYYY-MM-DD` to override; git-ignored) |

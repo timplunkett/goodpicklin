@@ -75,6 +75,7 @@ main.wrap { padding-top: 1.5rem; padding-bottom: 3rem; }
   font-size: 1.25rem;
   text-decoration: none;
 }
+.site-title picture { display: contents; } /* the <img> is the flex item */
 .site-logo { display: block; width: 3rem; height: 3rem; flex: none; }
 @media (min-width: 40rem) {
   .site-logo { width: 3.5rem; height: 3.5rem; }

@@ -28,7 +28,14 @@
   <header class="site-header">
     <div class="wrap">
       <a class="site-title" href="{{ '/' | relative_url }}">
-        <img class="site-logo" src="{{ '/assets/logo.svg' | relative_url }}" alt="" width="56" height="56">
+        {%- comment -%}
+          logo-dark.svg is always outlined. Choosing it here, not with the
+          media query inside logo.svg, also works in Safari and on iOS.
+        {%- endcomment %}
+        <picture>
+          <source srcset="{{ '/assets/logo-dark.svg' | relative_url }}" media="(prefers-color-scheme: dark)">
+          <img class="site-logo" src="{{ '/assets/logo.svg' | relative_url }}" alt="" width="56" height="56">
+        </picture>
         {{ site.title }}
       </a>
       {%- comment -%}

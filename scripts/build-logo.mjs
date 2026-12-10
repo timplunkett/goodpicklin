@@ -6,7 +6,7 @@
 //
 // Favicons use a flat globe (no gradient) so they stay crisp at tiny sizes.
 //
-// Writes: assets/logo.svg, assets/logo.png, assets/og-image.png,
+// Writes: assets/logo.svg, assets/logo-dark.svg, assets/logo.png, assets/og-image.png,
 // assets/icons/*.png, favicon.svg, favicon.ico and apple-touch-icon.png, plus
 // social/profile-picture.png for Instagram and other circular avatars (not
 // published on the site).
@@ -31,7 +31,12 @@ const AVATAR = { size: 1080, fill: 0.92 };
 
 // Keeps the dark-green letters visible on dark backgrounds (dark-mode tabs,
 // the site header in dark mode). Applies only to the SVG files.
-const DARK_STYLE = `<style>@media (prefers-color-scheme: dark){#G,#P,#letters path{stroke:${LETTER_OUTLINE};stroke-width:10;stroke-linejoin:round;paint-order:stroke}}</style>`;
+const OUTLINE_RULE = `#G,#P,#letters path{stroke:${LETTER_OUTLINE};stroke-width:10;stroke-linejoin:round;paint-order:stroke}`;
+const DARK_STYLE = `<style>@media (prefers-color-scheme: dark){${OUTLINE_RULE}}</style>`;
+// Always outlined. The site header picks this file itself in dark mode,
+// because some browsers (Safari and every iOS browser) ignore
+// prefers-color-scheme inside an SVG loaded with <img>.
+const OUTLINED_STYLE = `<style>${OUTLINE_RULE}</style>`;
 
 const source = await readFile(out(SOURCE), 'utf8');
 // Same artwork with every gradient fill (the globe's shading) made flat.
@@ -71,10 +76,10 @@ function setSvgAttrs(svg, box, w, h) {
   });
 }
 
-function webSvg(pad, src = source) {
+function webSvg(pad, src = source, style = DARK_STYLE) {
   let svg = setSvgAttrs(src, squareViewBox(pad));
   svg = svg.replace(/<svg\b([^>]*)>/, (tag, attrs) =>
-    `<svg${attrs.replace(/\s(role|aria-label)="[^"]*"/g, '')} role="img" aria-label="Good Picklin’ logo">${DARK_STYLE}`);
+    `<svg${attrs.replace(/\s(role|aria-label)="[^"]*"/g, '')} role="img" aria-label="Good Picklin’ logo">${style}`);
   return svg;
 }
 
@@ -172,6 +177,7 @@ await mkdir(out('social'), { recursive: true });
 
 const files = {
   'assets/logo.svg': webSvg(0.02),
+  'assets/logo-dark.svg': webSvg(0.02, source, OUTLINED_STYLE),
   'favicon.svg': webSvg(0, flatSource),
   'assets/logo.png': await png(512),
   'favicon.ico': await ico([16, 32, 48], flatMaster),
