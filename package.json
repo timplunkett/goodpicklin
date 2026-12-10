@@ -4,7 +4,8 @@
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "logo": "node scripts/build-logo.mjs"
+    "logo": "node scripts/build-logo.mjs",
+    "story": "node scripts/build-story.mjs"
   },
   "repository": {
     "type": "git",

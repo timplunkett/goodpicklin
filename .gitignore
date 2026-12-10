@@ -13,3 +13,6 @@ node_modules/
 .claude/
 Claude outputs/
 apps-script/
+
+# Weekly Instagram stories (npm run story)
+social/story-*.png
