@@ -12,6 +12,13 @@ lang: en_US
 baseurl: ""
 url: "https://goodpicklin.com"
 
+# Logo for search engines (jekyll-seo-tag puts it in the JSON-LD).
+logo: /assets/logo.png
+
+# Large preview cards when links are shared (Slack, iMessage, X, etc.).
+twitter:
+  card: summary_large_image
+
 # Sign-ups live on a third-party site we don't control. It is the source of
 # truth for dates, times, location and price -- don't copy those onto this site.
 signup_url: "https://book.ballers-us.com/programs/good-picklin-social-open-play"
@@ -33,6 +40,13 @@ defaults:
       path: ""
     values:
       layout: default
+      # Default share image for link previews; a page can override it with
+      # its own `image:` in front matter.
+      image:
+        path: /assets/og-image.png
+        width: 1200
+        height: 630
+        alt: Good Picklin’ GP logo
 
 # Exclude from processing (otherwise these get served on the live site).
 exclude:
@@ -43,6 +57,7 @@ exclude:
   - .sass-cache/
   - AGENTS.md
   - apps-script/
+  - design/
   - CLAUDE.md
   - eslint.config.mjs
   - Gemfile
@@ -52,4 +67,5 @@ exclude:
   - package.json
   - package-lock.json
   - README.md
+  - scripts/
   - vendor/

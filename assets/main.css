@@ -73,6 +73,7 @@ main.wrap { padding-top: 1.5rem; padding-bottom: 3rem; }
   font-size: 1.125rem;
   text-decoration: none;
 }
+.site-logo { display: block; width: 2.5rem; height: 2.5rem; flex: none; }
 .site-nav { display: flex; align-items: center; gap: 1rem; }
 .site-nav a:not(.button) { color: var(--text); font-weight: 600; text-decoration: none; }
 .site-nav a[aria-current="page"] { text-decoration: underline; }

@@ -19,8 +19,8 @@ export default [
     },
   },
   {
-    // Tooling config files (this file).
-    files: ['*.mjs'],
+    // Tooling: config files (this file) and Node scripts in scripts/.
+    files: ['*.mjs', 'scripts/**/*.mjs'],
     languageOptions: {
       sourceType: 'module',
       globals: globals.node,

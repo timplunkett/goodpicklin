@@ -8,6 +8,10 @@
   {%- endif %}
   {% seo %}
   <meta name="theme-color" content="#2f5d1e">
+  <link rel="icon" href="{{ '/favicon.ico' | relative_url }}" sizes="32x32">
+  <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ '/apple-touch-icon.png' | relative_url }}">
+  <link rel="manifest" href="{{ '/site.webmanifest' | relative_url }}">
   <link rel="stylesheet" href="{{ '/assets/main.css' | relative_url }}">
   {%- for stylesheet in page.stylesheets %}
   <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
@@ -17,6 +21,7 @@
   <header class="site-header">
     <div class="wrap">
       <a class="site-title" href="{{ '/' | relative_url }}">
+        <img class="site-logo" src="{{ '/assets/logo.svg' | relative_url }}" alt="" width="40" height="40">
         {{ site.title }}
       </a>
       <nav class="site-nav" aria-label="Main">

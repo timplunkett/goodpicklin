@@ -36,6 +36,9 @@ hard-coding the URL.
 | `checkin.html`, `assets/checkin.js`, `assets/checkin.css` | Host check-in at `/checkin` (noindex, not linked) |
 | `apps-script/Code.gs` | Apps Script web app behind `/checkin` (not published by Jekyll) |
 | `sign.html`, `assets/sign.css`, `assets/qr-*.svg` | Printable court sign at `/sign` (noindex, not linked) |
+| `assets/logo.svg`, `assets/logo.png`, `assets/og-image.png`, `assets/icons/`, `favicon.*`, `apple-touch-icon.png` | Logo, favicons, home-screen icons and the link-preview image (listed for Android in `site.webmanifest`). All are generated from `design/logo-figma.svg` by `npm run logo` (`scripts/build-logo.mjs`); don't edit them by hand. |
+| `design/` | Logo source files from Figma (not published). Keep the letter layers named `G` and `P`: the dark-mode outline targets them. |
+| `scripts/` | Node tooling, not published |
 | `assets/main.css` | Site-wide styles (plain CSS, light + dark via CSS variables) |
 | `404.html` | Not-found page |
 
