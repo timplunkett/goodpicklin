@@ -286,6 +286,44 @@
 .checkin-level-option input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .checkin-level-option input:focus-visible + label { outline: 3px solid var(--ball); outline-offset: 2px; }
 
+/* Add dialog: returning-player lookup */
+.checkin .checkin-new-hint { margin: 0.35rem 0 0; font-size: 0.875rem; }
+.checkin-matches {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.checkin-match {
+  display: grid;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.checkin-match:active { background: var(--accent-soft); }
+.checkin-match-name { font-weight: 700; }
+.checkin-match-meta { color: var(--muted); font-size: 0.875rem; }
+.checkin-match.is-on-list { border-style: dashed; }
+.checkin-known {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.checkin-dialog .checkin-known p { margin: 0; }
+.checkin-known-title { font-weight: 700; }
+.checkin-dialog .checkin-known-level { margin-top: 0.35rem; }
+.checkin-known .button { margin-top: 0.6rem; }
+
 /* Toast */
 .checkin-toast {
   pointer-events: none;

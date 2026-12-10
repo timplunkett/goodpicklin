@@ -91,9 +91,20 @@ scripts:
     <form method="dialog">
       <h2 id="checkin-new-title">Add a player</h2>
       <label for="checkin-new-name">Name</label>
-      <input id="checkin-new-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done">
-      <fieldset>
+      <input id="checkin-new-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" aria-describedby="checkin-new-hint">
+      <p id="checkin-new-hint" class="checkin-muted checkin-new-hint">Start typing to look up returning players.</p>
+      <ul id="checkin-new-matches" class="checkin-matches" aria-label="Matching players" hidden></ul>
+
+      <div id="checkin-new-known" class="checkin-known" hidden>
+        <p class="checkin-known-title">Returning player</p>
+        <p id="checkin-new-known-meta" class="checkin-muted"></p>
+        <p class="checkin-known-level">Saved level: <strong id="checkin-new-known-level"></strong></p>
+        <button id="checkin-new-change" class="button button--small button--ghost" type="button" aria-expanded="false" aria-controls="checkin-new-level-set">Change level</button>
+      </div>
+
+      <fieldset id="checkin-new-level-set">
         <legend>Level</legend>
+        <p id="checkin-new-level-note" class="checkin-muted" hidden>Picking a different level also updates their saved level when you finish the week.</p>
         <div id="checkin-new-levels" class="checkin-level-picker"></div>
       </fieldset>
       <label class="checkin-inline"><input id="checkin-new-here" type="checkbox" checked> Checked in</label>

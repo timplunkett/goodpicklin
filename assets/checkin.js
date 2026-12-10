@@ -19,6 +19,10 @@
 
   let passcode = storageGet(KEY_STORAGE);
   let state = { week: '', levels: [], players: [] };
+  // Everyone in Descriptions (name, level, notes, visits, last), for looking up
+  // returning players in the Add dialog. Loaded separately from the polled
+  // state because it only changes when a week is finished.
+  let roster = [];
   let filter = 'away';
   // Levels chosen from the level chips (any number); narrows the list on every
   // tab except Need level, where no one has a level.
@@ -77,9 +81,10 @@
     return data;
   }
 
-  async function apiGet() {
+  async function apiGet(params = {}) {
     const url = new URL(api, location.href);
     url.searchParams.set('key', passcode);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
     return parse(await fetch(url, { cache: 'no-store' }));
   }
 
@@ -155,6 +160,23 @@
   }
 
   let lastSnapshot = '';
+
+  function setRoster(data) {
+    // An older Code.gs ignores ?roster=1; then there's simply no lookup.
+    if (Array.isArray(data.roster)) {
+      roster = data.roster;
+    }
+  }
+
+  async function loadRoster() {
+    try {
+      setRoster(await apiGet({ roster: 1 }));
+    }
+    catch {
+      // Keep what we had; the lookup is a convenience.
+    }
+  }
+
   async function refresh() {
     const generation = writeGeneration;
     try {
@@ -299,11 +321,19 @@
   };
 
   function isNew(player) {
+    // Players just added from the roster carry a visit count until the sheet
+    // fills in their History.
+    if (typeof player.visits === 'number') {
+      return player.visits === 0;
+    }
     // History lists past session dates; no dates means a first visit.
     return !/\d/.test(player.history || '');
   }
 
   function visits(player) {
+    if (typeof player.visits === 'number') {
+      return player.visits;
+    }
     return isNew(player) ? 0 : player.history.split(',').filter(s => /\d/.test(s)).length;
   }
 
@@ -522,34 +552,273 @@
     $('checkin-player').close('save');
   });
 
+  // Add a player (with returning-player lookup) -------------------------------------------
+
+  const fold = (text) => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const sameName = (a, b) => fold(a) === fold(b);
+
+  // The roster entry picked (or typed exactly) in the Add dialog, if any.
+  let newKnown = null;
+  let newChangingLevel = false;
+
+  /**
+   * How well a name matches what was typed: 0 starts with it, 1 a word starts
+   * with it, 2 every typed word starts a word ("jo sm" for John Smith),
+   * 3 contains it, or -1 for no match.
+   */
+  function matchScore(name, q) {
+    const n = fold(name);
+    if (n.startsWith(q)) {
+      return 0;
+    }
+    const words = n.split(/[\s'’.-]+/);
+    if (words.some(w => w.startsWith(q))) {
+      return 1;
+    }
+    const parts = q.split(/\s+/);
+    if (parts.length > 1 && parts.every(part => words.some(w => w.startsWith(part)))) {
+      return 2;
+    }
+    return n.includes(q) ? 3 : -1;
+  }
+
+  function prettyDate(ymd) {
+    if (!ymd) {
+      return '';
+    }
+    return new Date(ymd + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: ymd.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' });
+  }
+
+  function rosterMeta(entry) {
+    const bits = [entry.level || 'No level'];
+    if (entry.visits) {
+      bits.push(`${entry.visits} visit${entry.visits === 1 ? '' : 's'}`);
+    }
+    if (entry.last) {
+      bits.push(`last ${prettyDate(entry.last)}`);
+    }
+    return bits.join(' · ');
+  }
+
+  function renderNew() {
+    const typed = $('checkin-new-name').value;
+    const q = fold(typed);
+
+    newKnown = q ? roster.find(entry => sameName(entry.name, typed)) || null : null;
+    const onList = q ? state.players.find(p => sameName(p.name, typed)) : null;
+
+    // Suggestions: this week's players first (so no one is added twice), then
+    // returning players. The exact match is shown below instead.
+    const MAX = 6;
+    let matches = [];
+    if (q) {
+      const scored = [];
+      state.players.forEach(p => {
+        const score = matchScore(p.name, q);
+        if (score >= 0) {
+          scored.push({ kind: 'list', player: p, name: p.name, score });
+        }
+      });
+      roster.forEach(entry => {
+        if (state.players.some(p => sameName(p.name, entry.name))) {
+          return;
+        }
+        if (newKnown && entry === newKnown) {
+          return;
+        }
+        const score = matchScore(entry.name, q);
+        if (score >= 0) {
+          scored.push({ kind: 'roster', entry, name: entry.name, score });
+        }
+      });
+      matches = scored
+        .sort((a, b) => a.score - b.score
+          || (a.kind === b.kind ? 0 : a.kind === 'list' ? -1 : 1)
+          || (b.entry?.visits || 0) - (a.entry?.visits || 0)
+          || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+        .slice(0, MAX);
+    }
+
+    const list = $('checkin-new-matches');
+    list.replaceChildren(...matches.map(m => {
+      const button = el('button', 'checkin-match' + (m.kind === 'list' ? ' is-on-list' : ''));
+      button.type = 'button';
+      button.dataset.kind = m.kind;
+      button.dataset.name = m.name;
+      const meta = m.kind === 'list'
+        ? `Already on ${state.week} · ${m.player.here ? 'here' : 'not here'}${m.player.level ? ' · ' + m.player.level : ''}`
+        : rosterMeta(m.entry);
+      button.append(el('span', 'checkin-match-name', m.name), el('span', 'checkin-match-meta', meta));
+      const item = el('li');
+      item.append(button);
+      return item;
+    }));
+    list.hidden = matches.length === 0;
+
+    const hint = $('checkin-new-hint');
+    if (onList) {
+      hint.textContent = `${onList.name} is already on ${state.week}. Tap them below to check in.`;
+    }
+    else if (newKnown) {
+      hint.textContent = '';
+    }
+    else if (q && roster.length) {
+      hint.textContent = matches.length
+        ? 'Tap a returning player, or keep typing to add someone new.'
+        : 'New player: not seen at a past session.';
+    }
+    else {
+      hint.textContent = roster.length ? 'Start typing to look up returning players.' : '';
+    }
+    hint.hidden = !hint.textContent;
+
+    const known = $('checkin-new-known');
+    known.hidden = !newKnown || !!onList;
+    if (newKnown) {
+      const bits = [];
+      if (newKnown.visits) {
+        bits.push(`${newKnown.visits} visit${newKnown.visits === 1 ? '' : 's'}`);
+      }
+      if (newKnown.last) {
+        bits.push(`last ${prettyDate(newKnown.last)}`);
+      }
+      if (newKnown.notes) {
+        bits.push(newKnown.notes);
+      }
+      $('checkin-new-known-meta').textContent = bits.join(' · ');
+      $('checkin-new-known-meta').hidden = !bits.length;
+      $('checkin-new-known-level').textContent = newKnown.level || 'none yet';
+    }
+    else {
+      newChangingLevel = false;
+    }
+
+    // Returning players keep their saved level unless the host asks to change it.
+    const showPicker = !newKnown || newChangingLevel;
+    $('checkin-new-level-set').hidden = !showPicker;
+    $('checkin-new-level-note').hidden = !(newKnown && newKnown.level);
+    const changeButton = $('checkin-new-change');
+    changeButton.textContent = newKnown && !newKnown.level ? 'Set level' : 'Change level';
+    changeButton.hidden = newChangingLevel;
+    changeButton.setAttribute('aria-expanded', String(newChangingLevel));
+
+    $('checkin-new-title').textContent = newKnown && !onList ? 'Add a returning player' : 'Add a player';
+  }
+
   function openNew() {
     $('checkin-new-name').value = query.trim();
     $('checkin-new-here').checked = true;
+    newKnown = null;
+    newChangingLevel = false;
     renderPicker($('checkin-new-levels'), 'new-level', '');
+    renderNew();
     const dialog = $('checkin-new');
     dialog.returnValue = '';
     dialog.showModal();
     $('checkin-new-name').focus();
+    // Pick up first-timers from a week finished on another phone.
+    loadRoster().then(() => {
+      if (dialog.open) {
+        renderNew();
+      }
+    });
   }
 
-  $('checkin-new').addEventListener('close', () => {
-    const dialog = $('checkin-new');
-    const name = $('checkin-new-name').value.replace(/\s+/g, ' ').trim();
-    if (dialog.returnValue !== 'save' || !name) {
-      return;
+  $('checkin-new-name').addEventListener('input', () => {
+    const before = newKnown;
+    renderNew();
+    if (newKnown !== before) {
+      newChangingLevel = false;
+      renderPicker($('checkin-new-levels'), 'new-level', '');
+      renderNew();
     }
-    const existing = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
-    if (existing) {
-      toast(`${existing.name} is already on the list.`);
-      return;
+  });
+
+  $('checkin-new-change').addEventListener('click', () => {
+    newChangingLevel = true;
+    // Start from the saved level so it's clear what's being changed.
+    renderPicker($('checkin-new-levels'), 'new-level', newKnown ? newKnown.level : '');
+    renderNew();
+  });
+
+  /** Checks in someone already on this week, from the Add dialog. */
+  function checkInExisting(player) {
+    const wantHere = $('checkin-new-here').checked;
+    if (!player.row) {
+      toast(`${player.name} is still being saved. Try again in a moment.`);
     }
-    const level = pickedLevel($('checkin-new-levels')) || '';
-    const here = $('checkin-new-here').checked;
-    // Show them right away; the next sync fills in the row number.
-    state.players.push({ row: 0, name, here, level, notes: '', history: '' });
+    else if (player.here) {
+      toast(`${player.name} is already checked in.`);
+    }
+    else if (wantHere) {
+      change(player, 'here', true);
+      toast(player.level
+        ? `${player.name} is checked in (${player.level}).`
+        : `${player.name} is checked in. Send them to the quiz, then find them under Need level.`, 'ok');
+    }
+    else {
+      toast(`${player.name} is already on the list.`);
+    }
     query = '';
     $('checkin-search').value = '';
     render();
+  }
+
+  $('checkin-new-matches').addEventListener('click', (e) => {
+    const button = e.target.closest('button[data-name]');
+    if (!button) {
+      return;
+    }
+    const name = button.dataset.name;
+    if (button.dataset.kind === 'list') {
+      const player = findPlayer(name);
+      $('checkin-new').close('cancel');
+      if (player) {
+        checkInExisting(player);
+      }
+      return;
+    }
+    $('checkin-new-name').value = name;
+    newChangingLevel = false;
+    renderPicker($('checkin-new-levels'), 'new-level', '');
+    renderNew();
+    // Keep the keyboard out of the way of the Add button.
+    $('checkin-new-name').blur();
+  });
+
+  $('checkin-new').addEventListener('close', () => {
+    const dialog = $('checkin-new');
+    const typed = $('checkin-new-name').value.replace(/\s+/g, ' ').trim();
+    if (dialog.returnValue !== 'save' || !typed) {
+      return;
+    }
+    const existing = state.players.find(p => sameName(p.name, typed));
+    if (existing) {
+      checkInExisting(existing);
+      return;
+    }
+    const known = roster.find(entry => sameName(entry.name, typed)) || null;
+    // Use the spelling already in the sheet so lookups keep working.
+    const name = known ? known.name : typed;
+    let level = $('checkin-new-level-set').hidden ? '' : pickedLevel($('checkin-new-levels')) || '';
+    // An unchanged level is left to the sheet's lookup, so Descriptions stays
+    // the only place it's stored.
+    if (known && level === known.level) {
+      level = '';
+    }
+    const here = $('checkin-new-here').checked;
+    // Show them right away; the next sync fills in the row number.
+    state.players.push(known
+      ? { row: 0, name, here, level: level || known.level, notes: known.notes, history: '', visits: known.visits }
+      : { row: 0, name, here, level, notes: '', history: '', visits: 0 });
+    query = '';
+    $('checkin-search').value = '';
+    render();
+    if (known) {
+      toast(level
+        ? `Added ${name} with level changed to ${level}.`
+        : `Added ${name}${known.level ? ` (${known.level})` : ''}.`, 'ok');
+    }
     enqueue({ body: { action: 'add', week: state.week, name, level, here } })
       .then(result => {
         if (!result.added.length) {
@@ -737,6 +1006,7 @@
         parts.push(`${r.descriptionsUpdated} level/notes updates`);
       }
       toast(parts.join(', ') + '.', 'ok');
+      loadRoster();
     }
     catch {
       // Already shown.
@@ -769,8 +1039,9 @@
     $('checkin-boot').hidden = false;
     $('checkin-boot').textContent = 'Loading…';
     try {
-      const data = await apiGet();
+      const { roster: initialRoster, ...data } = await apiGet({ roster: 1 });
       storageSet(KEY_STORAGE, passcode);
+      setRoster({ roster: initialRoster });
       lastSnapshot = JSON.stringify(data);
       applyState(data);
       $('checkin-boot').hidden = true;
