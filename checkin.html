@@ -50,17 +50,17 @@ scripts:
     <details class="section checkin-host">
       <summary>Host tools</summary>
 
-      <h2>Add sign-ups</h2>
-      <p class="checkin-muted">Paste names from Ballers, one per line. Anyone already on the list is skipped.</p>
-      <textarea id="checkin-import" rows="6" aria-label="Names to add"></textarea>
-      <button id="checkin-import-go" class="button button--small" type="button">Add names</button>
+      <h2>Replace the sign-up list</h2>
+      <p class="checkin-muted">Paste the <strong>whole</strong> list from Ballers, one name per line. Anyone missing is added and anyone not on it is removed (except players already checked in). You’ll see the changes before they’re saved. To add one person, use Add a player.</p>
+      <textarea id="checkin-import" rows="6" aria-label="Full sign-up list"></textarea>
+      <button id="checkin-import-go" class="button button--small" type="button">Review changes</button>
 
       <h2>Start a new week</h2>
-      <p class="checkin-muted">Copies the latest week to a new tab with no names and nobody checked in.</p>
+      <p class="checkin-muted">Copies the latest week to a new tab with no names and nobody checked in, and adds its Signups tab.</p>
       <button id="checkin-new-week" class="button button--small" type="button">Start new week</button>
 
       <h2>Finish the week</h2>
-      <p class="checkin-muted">First asks you to update notes for anyone flagged. Then adds everyone checked in to Appearances, adds first-timers to Descriptions, and saves level and notes changes there. Safe to run twice.</p>
+      <p class="checkin-muted">First asks you to update notes for anyone flagged. Then records everyone on the list in Appearances (checked in as attended, the rest as no-shows), adds first-timers to Descriptions, and saves level and notes changes there. Safe to run twice.</p>
       <label for="checkin-date">Session date</label>
       <input id="checkin-date" type="date">
       <button id="checkin-finish" class="button button--small" type="button">Finish week</button>
@@ -86,6 +86,7 @@ scripts:
         <button class="button button--ghost" type="button" data-close>Cancel</button>
         <button class="button" value="save">Save</button>
       </div>
+      <button id="checkin-player-remove" class="checkin-remove" type="button">Remove from sign-ups</button>
     </form>
   </dialog>
 

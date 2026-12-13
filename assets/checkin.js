@@ -19,8 +19,8 @@
 
   let passcode = storageGet(KEY_STORAGE);
   let state = { week: '', levels: [], players: [] };
-  // Everyone in Descriptions (name, level, notes, visits, last), for looking up
-  // returning players in the Add dialog. Loaded separately from the polled
+  // Everyone in Descriptions (name, level, notes, signups, visits, last), for
+  // looking up returning players in the Add dialog and showing no-shows. Loaded separately from the polled
   // state because it only changes when a week is finished.
   let roster = [];
   let filter = 'away';
@@ -510,9 +510,12 @@
   function openPlayer(player) {
     editing = player.name;
     $('checkin-player-name').textContent = player.name;
-    $('checkin-player-history').textContent = isNew(player)
-      ? 'First visit'
-      : `Previous sessions: ${player.history}`;
+    const history = isNew(player) ? 'First visit' : `Previous sessions: ${player.history}`;
+    const entry = roster.find(e => sameName(e.name, player.name));
+    const missed = entry ? noShows(entry) : 0;
+    $('checkin-player-history').textContent = missed
+      ? `${history} · ${missed} no-show${missed === 1 ? '' : 's'} (${entry.visits} of ${entry.signups} sign-ups)`
+      : history;
     renderPicker($('checkin-player-levels'), 'player-level', player.level || '', true);
     $('checkin-player-notes').value = player.notes || '';
     $('checkin-player-flag').checked = player.flag === true;
@@ -541,6 +544,32 @@
       change(player, 'flag', flag);
     }
   });
+
+  $('checkin-player-remove').addEventListener('click', async () => {
+    const player = editing && findPlayer(editing);
+    $('checkin-player').close('cancel');
+    if (!player) {
+      return;
+    }
+    if (!player.row) {
+      toast('Still saving this player. Try again in a moment.');
+      return;
+    }
+    const warning = player.here ? ` They’re checked in, so they won’t be recorded as attending.` : '';
+    if (!await confirmDialog(`Remove ${player.name} from ${state.week}? Use this when someone drops; they won’t count as a no-show.${warning}`)) {
+      return;
+    }
+    removeLocally([player.name]);
+    enqueue({ body: { action: 'remove', week: state.week, row: player.row, name: player.name } })
+      .then(() => toast(`Removed ${player.name}.`, 'ok'))
+      .catch(() => {});
+  });
+
+  /** Drops players from the list right away; the next sync confirms. */
+  function removeLocally(names) {
+    state.players = state.players.filter(p => !names.some(n => sameName(n, p.name)));
+    render();
+  }
 
   // Cancel buttons are type="button" so Enter in a text field submits (saves).
   root.querySelectorAll('dialog [data-close]').forEach(button => {
@@ -589,10 +618,23 @@
     return new Date(ymd + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: ymd.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' });
   }
 
+  /** Sessions signed up for but not attended (0 with an older Code.gs). */
+  function noShows(entry) {
+    return typeof entry.signups === 'number' ? Math.max(entry.signups - entry.visits, 0) : 0;
+  }
+
+  function noShowText(entry) {
+    const n = noShows(entry);
+    return n ? `${n} no-show${n === 1 ? '' : 's'}` : '';
+  }
+
   function rosterMeta(entry) {
     const bits = [entry.level || 'No level'];
     if (entry.visits) {
       bits.push(`${entry.visits} visit${entry.visits === 1 ? '' : 's'}`);
+    }
+    if (noShowText(entry)) {
+      bits.push(noShowText(entry));
     }
     if (entry.last) {
       bits.push(`last ${prettyDate(entry.last)}`);
@@ -678,6 +720,9 @@
       const bits = [];
       if (newKnown.visits) {
         bits.push(`${newKnown.visits} visit${newKnown.visits === 1 ? '' : 's'}`);
+      }
+      if (noShowText(newKnown)) {
+        bits.push(noShowText(newKnown));
       }
       if (newKnown.last) {
         bits.push(`last ${prettyDate(newKnown.last)}`);
@@ -898,18 +943,57 @@
   $('checkin-add').addEventListener('click', openNew);
   $('checkin-empty-add').addEventListener('click', openNew);
 
+  function listNames(names) {
+    const MAX = 12;
+    const shown = names.slice(0, MAX).join(', ');
+    return names.length > MAX ? `${shown} and ${names.length - MAX} more` : shown;
+  }
+
+  // Replace the list: paste the whole Ballers list; missing names are added,
+  // names not on it removed (unless checked in). Shows the changes first.
   $('checkin-import-go').addEventListener('click', async () => {
-    const names = $('checkin-import').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const pasted = $('checkin-import').value.split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const names = pasted.filter((name, i) => pasted.findIndex(n => sameName(n, name)) === i);
     if (!names.length) {
-      toast('Paste some names first.');
+      toast('Paste the full sign-up list first.');
+      return;
+    }
+    const toAdd = names.filter(n => !state.players.some(p => sameName(p.name, n)));
+    const notListed = state.players.filter(p => !names.some(n => sameName(n, p.name)));
+    const toRemove = notListed.filter(p => !p.here).map(p => p.name).sort();
+    const keep = notListed.filter(p => p.here).map(p => p.name).sort();
+    if (!toAdd.length && !toRemove.length) {
+      toast(`${state.week} already matches the list (${names.length} names).`, 'ok');
+      $('checkin-import').value = '';
+      return;
+    }
+    const lines = [`Update ${state.week} to match the ${names.length} pasted names?`];
+    if (toAdd.length) {
+      lines.push('', `Add ${toAdd.length}: ${listNames(toAdd)}`);
+    }
+    if (toRemove.length) {
+      lines.push('', `Remove ${toRemove.length}: ${listNames(toRemove)}`);
+    }
+    if (keep.length) {
+      lines.push('', `Keep (checked in): ${listNames(keep)}`);
+    }
+    // Removing more than half the list usually means a partial paste.
+    if (toRemove.length && toRemove.length > state.players.length / 2) {
+      lines.push('', 'That removes most of the list. Is this the whole list?');
+    }
+    if (!await confirmDialog(lines.join('\n'))) {
       return;
     }
     const button = $('checkin-import-go');
     button.disabled = true;
     try {
-      const result = await enqueue({ body: { action: 'import', week: state.week, names } });
+      const result = await enqueue({ body: { action: 'replace', week: state.week, names } });
       $('checkin-import').value = '';
-      toast(`Added ${result.added.length}. ${result.skipped.length} already on the list.`, 'ok');
+      const parts = [`Added ${result.added.length}`, `removed ${result.removed.length}`];
+      if (result.keptHere && result.keptHere.length) {
+        parts.push(`kept ${result.keptHere.length} checked in`);
+      }
+      toast(parts.join(', ') + '.', 'ok');
     }
     catch {
       // Already shown.
@@ -922,7 +1006,7 @@
   $('checkin-new-week').addEventListener('click', async () => {
     const current = state.week;
     const next = current.replace(/\d+$/, n => String(Number(n) + 1));
-    if (!await confirmDialog(`Start ${next}? It copies ${current} with no names and nobody checked in.`)) {
+    if (!await confirmDialog(`Start ${next}? It copies ${current} with no names and nobody checked in, and adds a “${next} Signups” tab.`)) {
       return;
     }
     try {
@@ -991,15 +1075,22 @@
       return;
     }
     const here = state.players.filter(p => p.here).length;
+    const missed = state.players.length - here;
     const pretty = new Date(date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    if (!await confirmDialog(`Record ${here} players from ${state.week} as attending on ${pretty}?`)) {
+    if (!await confirmDialog(`Record ${state.week} on ${pretty}: ${here} attended, ${missed} no-show${missed === 1 ? '' : 's'}?`)) {
       return;
     }
     try {
       const r = await enqueue({ body: { action: 'finish', week: state.week, date } });
       const parts = [`Added ${r.appearancesAdded} to Appearances`];
+      if (typeof r.noShows === 'number') {
+        parts.push(`${r.noShows} no-show${r.noShows === 1 ? '' : 's'}`);
+      }
       if (r.alreadyRecorded) {
         parts.push(`${r.alreadyRecorded} were already there`);
+      }
+      if (r.attendanceChanged) {
+        parts.push(`${r.attendanceChanged} attendance fixes`);
       }
       parts.push(`${r.firstTimers.length} first-timers to Descriptions`);
       if (r.descriptionsUpdated) {

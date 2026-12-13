@@ -84,10 +84,28 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   Descriptions until a host types over them. A `Flag` checkbox column (added
   by the script on first use, found by its header) marks players whose notes
   need updating; Finish week asks for those notes first and clears the flags.
-- "Finish week" appends checked-in players to the Appearances table, adds
-  first-timers to Descriptions and copies typed level/notes changes there. New
-  rows are inserted *inside* Sheets tables (above the last row) so table
-  references like `Appearances[Name]` include them.
+- Sign-ups: "Add a player" adds one person. Host tools → "Replace the
+  sign-up list" takes the *whole* Ballers list: missing names are added and
+  names not on it are removed (never anyone checked in), after a preview. The
+  player dialog's "Remove from sign-ups" takes one person off. Removing blanks
+  the row rather than deleting it, so the table keeps its shape.
+- Each week has a `W<n> Signups` tab (Time | Total | Active | Limit, with a
+  chart). Every add/remove appends a row: Total is the running count of
+  sign-ups, Active the list's size; a drop gets a row with a blank Total. The
+  last row is the session end (Saturday 3:30 PM) so the chart spans the week;
+  entries go above it. Limit is `=$I$1*6` (I1 = courts, default 6). "Start new
+  week" copies the latest Signups tab for the new week.
+- "Finish week" records *everyone on the list* in the Appearances table, with
+  the `Attended` checkbox column checked for players checked in and unchecked
+  for no-shows. It adds first-timers (attended only) to Descriptions and copies
+  typed level/notes changes there. New rows are inserted *inside* Sheets tables
+  (above the last row) so table references like `Appearances[Name]` include
+  them. History on week tabs and the roster's visit counts use attended rows
+  only; the Attendance tab shows sign-ups vs attended per player.
+- `migrateAttendance()` in `Code.gs` is a one-time backfill (run from the
+  Apps Script editor): it added `Attended`, matched old sessions to W1, W2, …
+  (W1 has no Here column: players with notes attended), added missing no-shows,
+  switched History to attended-only and created the Attendance tab.
 - Changes to `Code.gs` only take effect after a new deployment version
   (Deploy → Manage deployments → edit → New version), which keeps the URL.
 - `checkin.webmanifest` (set with `manifest:` in the page's front matter) makes
