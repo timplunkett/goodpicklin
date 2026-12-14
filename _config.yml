@@ -25,7 +25,9 @@ signup_url: "https://book.ballers-us.com/programs/good-picklin-social-open-play"
 
 # Web app URL (ending in /exec) of the Apps Script in apps-script/Code.gs.
 # The host check-in page at /checkin reads and writes the Google Sheet through
-# it. Safe to commit: every request also needs the passcode.
+# it. Safe to commit: every request also needs the passcode. It stays the same
+# when Code.gs changes, as long as you edit the existing deployment (Manage
+# deployments -> pencil -> New version) instead of making a new one.
 checkin_api_url: "https://script.google.com/macros/s/AKfycbwVmKz7bUDxjQt5ReFxFtG7XaqAloggsI_1wSCPPBteLM01JipKwvQEnHmqIbwOl8AEuA/exec"
 
 # No theme: layouts live in _layouts/.

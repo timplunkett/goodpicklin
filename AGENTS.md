@@ -106,8 +106,14 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   Apps Script editor): it added `Attended`, matched old sessions to W1, W2, …
   (W1 has no Here column: players with notes attended), added missing no-shows,
   switched History to attended-only and created the Attendance tab.
-- Changes to `Code.gs` only take effect after a new deployment version
-  (Deploy → Manage deployments → edit → New version), which keeps the URL.
+- Changes to `Code.gs` only take effect after a new deployment version:
+  Deploy → Manage deployments → edit (pencil) → Version: New version. This
+  keeps the URL, so `_config.yml` doesn't change; don't create a new
+  deployment. To roll back, edit it again and pick an older version.
+- The bottom of Host tools shows the deployment's version number (e.g. `v6`). Code.gs reads them from the Apps Script API (`deploymentVersion_`),
+  which needs the API turned on in Apps Script user settings and the
+  `script.deployments.readonly` scope in `appsscript.json` (setup steps in
+  the function's comment). Without that it shows why it can't.
 - `checkin.webmanifest` (set with `manifest:` in the page's front matter) makes
   "Add to Home screen" open `/checkin` as a standalone app. Without it Chrome
   uses `site.webmanifest`, whose `start_url` is the homepage.
