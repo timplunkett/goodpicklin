@@ -110,10 +110,12 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   Deploy → Manage deployments → edit (pencil) → Version: New version. This
   keeps the URL, so `_config.yml` doesn't change; don't create a new
   deployment. To roll back, edit it again and pick an older version.
-- The bottom of Host tools shows the deployment's version number (e.g. `v6`). Code.gs reads them from the Apps Script API (`deploymentVersion_`),
-  which needs the API turned on in Apps Script user settings and the
-  `script.deployments.readonly` scope in `appsscript.json` (setup steps in
-  the function's comment). Without that it shows why it can't.
+- Every change to `Code.gs` bumps `VERSION` at its top, by semantic
+  versioning: major when the deployed check-in page would break (e.g. a
+  request or response field it relies on changes), minor for new features
+  (new actions or fields), patch for fixes. The bottom of the check-in page shows it
+  (`v1.4.0`). It's a label of our own, unrelated to Google's deployment
+  version numbers.
 - `checkin.webmanifest` (set with `manifest:` in the page's front matter) makes
   "Add to Home screen" open `/checkin` as a standalone app. Without it Chrome
   uses `site.webmanifest`, whose `start_url` is the homepage.

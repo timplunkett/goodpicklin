@@ -1114,38 +1114,12 @@
 
   // Start --------------------------------------------------------------------------------------
 
-  /**
-   * Shows the version number of the Code.gs deployment the page talks to
-   * ("v6"), at the bottom of Host tools. The deployment ID is in the API URL;
-   * Code.gs looks up its version through the Apps Script API.
-   */
-  async function loadVersion() {
+  /** Shows the Code.gs version (VERSION in Code.gs) at the bottom of the page. */
+  function showVersion(data) {
     const el = $('checkin-version');
-    const id = (api.match(/\/s\/([^/]+)\/exec/) || [])[1];
-    if (!id) {
-      return;
-    }
-    try {
-      const { deployment } = await apiGet({ deployment: id });
-      if (!deployment) {
-        // An older Code.gs ignores ?deployment.
-        el.textContent = 'Code.gs version: not reported (older Code.gs).';
-      }
-      else if (deployment.error) {
-        el.textContent = `Code.gs version unavailable: ${deployment.error}`;
-      }
-      else if (deployment.number) {
-        el.textContent = `v${deployment.number}`;
-      }
-      else {
-        // The head (test) deployment has no version number.
-        return;
-      }
-      el.hidden = false;
-    }
-    catch {
-      // Not important enough to report.
-    }
+    // An older Code.gs doesn't send one.
+    el.textContent = data.version ? `v${data.version}` : '';
+    el.hidden = !data.version;
   }
 
   /** The most recent Saturday (today, if it is one), as YYYY-MM-DD. */
@@ -1175,7 +1149,7 @@
       $('checkin-date').value = lastSaturday();
       setStatus('Up to date', 'ok');
       startPolling();
-      loadVersion();
+      showVersion(data);
     }
     catch (err) {
       if (isAuthError(err)) {

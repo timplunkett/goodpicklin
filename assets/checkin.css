@@ -224,7 +224,7 @@
 .checkin-host summary { font-weight: 700; cursor: pointer; }
 .checkin-host h2 { margin: 1.5rem 0 0.25rem; font-size: 1.0625rem; }
 .checkin-host .button { margin-top: 0.75rem; }
-.checkin-version { margin-top: 1.5rem; font-size: 0.8125rem; }
+.checkin-version { margin: 2rem 0 0; font-size: 0.8125rem; text-align: center; }
 
 /* Dialogs: bottom sheets on phones, so the levels sit under your thumb. */
 .checkin-dialog {
