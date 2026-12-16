@@ -89,6 +89,15 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   names not on it are removed (never anyone checked in), after a preview. The
   player dialog's "Remove from sign-ups" takes one person off. Removing blanks
   the row rather than deleting it, so the table keeps its shape.
+- "Sync from Ballers" (Host tools) is a bookmarklet for a computer: a tiny
+  loader (built in `checkin.html` with the API and sign-up URLs) that adds
+  `assets/ballers-sync.js` to the page. On the Ballers program page, logged
+  in, it fetches the next session's players from Ballers'
+  `/api/public/clinics/lesson_players?lesson_id=` (session ID from
+  `[data-lesson]`; it needs the login, so Code.gs can't fetch it itself),
+  previews the changes against the latest week and sends `replace`. Changes
+  to the script ship with a push; only an API URL change means re-dragging
+  the bookmark.
 - Each week has a `W<n> Signups` tab (Time | Total | Active | Limit, with a
   chart). Every add/remove appends a row: Total is the running count of
   sign-ups, Active the list's size; a drop gets a row with a blank Total. The

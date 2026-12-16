@@ -68,6 +68,10 @@ scripts:
       <h2>This device</h2>
       <p class="checkin-muted">The passcode is remembered on this phone. Sign out if it isn’t yours. The passcode itself doesn’t change.</p>
       <button id="checkin-signout" class="button button--small button--ghost" type="button">Sign out on this device</button>
+
+      <h2>Sync from Ballers</h2>
+      <p class="checkin-muted">Instead of pasting the list: on a computer, drag this button to your bookmarks bar. Then click the bookmark on the <a href="{{ site.signup_url }}">Ballers program page</a> while logged in: it reads the next session’s players, shows what will change on the latest week, and replaces the list when you confirm. It asks for the passcode once.</p>
+      <a class="button button--small button--ghost checkin-bookmarklet" href="javascript:(()=>{const s=document.createElement('script');s.src='{{ site.url }}/assets/ballers-sync.js?'+Date.now();s.dataset.goodpicklinSync='';s.dataset.api='{{ site.checkin_api_url }}';s.dataset.signup='{{ site.signup_url }}';document.body.appendChild(s)})()">GP sync</a>
     </details>
 
     <p id="checkin-version" class="checkin-muted checkin-version" hidden></p>
