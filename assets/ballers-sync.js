@@ -12,7 +12,9 @@
  *
  * By hand (bookmark) it shows the changes and asks first. With data-auto="1"
  * (the scheduled script) it never asks: it skips anything that looks wrong and
- * writes the outcome to <html data-gp-sync-result>, where the script reads it.
+ * writes the outcome to <html data-gp-sync-result>, where the script reads it,
+ * as fields separated by \u001f: kind (changed, same, skipped or error), message,
+ * and the time (ms) and summary of the week's last Signups entry, if known.
  * The passcode is asked for once by hand and remembered on this browser; the
  * automatic mode uses the remembered one.
  */
@@ -28,13 +30,25 @@
   // Outcome for the scheduled script (DOM, so any script world can read it).
   const root = document.documentElement;
   delete root.dataset.gpSyncResult;
+  // The week's last Signups entry, from Code.gs (1.5.0 and later).
+  let lastSignup = null;
+  let week = '';
   const done = (message) => {
-    if (auto) {
-      root.dataset.gpSyncResult = message;
-    }
-    else {
+    if (!auto) {
       alert(message);
+      return;
     }
+    const kind = /^Error:/.test(message) ? 'error'
+      : /^Skipped:/.test(message) ? 'skipped'
+        : /^No changes:/.test(message) ? 'same'
+          : 'changed';
+    let sheet = '';
+    if (lastSignup) {
+      sheet = lastSignup.total === null || lastSignup.total === undefined
+        ? `${week}: someone dropped, ${lastSignup.active} on the list`
+        : `${week}: ${lastSignup.total} signed up, ${lastSignup.active} on the list`;
+    }
+    root.dataset.gpSyncResult = [kind, message.split('\u001f').join(' '), lastSignup ? lastSignup.time : '', sheet].join('\u001f');
   };
 
   if (window.__goodPicklinSyncRunning) {
@@ -47,7 +61,7 @@
 
   try {
     if (!api) {
-      done('Good Picklin’ sync: this bookmark is out of date. Drag it from Host tools on goodpicklin.com/checkin again.');
+      done('Error: this bookmark is out of date. Drag it from Host tools on goodpicklin.com/checkin again.');
       return;
     }
     if (location.hostname !== 'book.ballers-us.com') {
@@ -123,6 +137,8 @@
       return;
     }
     storageSet(passcode);
+    week = state.week;
+    lastSignup = state.lastSignup || null;
 
     const fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
     const same = (a, b) => fold(a) === fold(b);
@@ -269,6 +285,7 @@
   async function apiGet(key) {
     const url = new URL(api);
     url.searchParams.set('key', key);
+    url.searchParams.set('signups', '1');
     return parse(await fetch(url, { cache: 'no-store' }));
   }
 

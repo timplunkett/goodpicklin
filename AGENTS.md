@@ -106,7 +106,10 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   it skips when anyone is checked in on the latest week (after a session
   Ballers moves on to next week's players), when the next session's date has
   passed, or when it would remove more than half the list, and reports
-  through `<html data-gp-sync-result>`.
+  through `<html data-gp-sync-result>`. The shell script prints the run's
+  result plus the last change: its own (saved in git-ignored
+  `.ballers-sync-last`) or, if newer, the latest entry on the week's Signups
+  tab (`lastSignup`, sent by Code.gs when asked with `?signups=1`).
 - Each week has a `W<n> Signups` tab (Time | Total | Active | Limit, with a
   chart). Every add/remove appends a row: Total is the running count of
   sign-ups, Active the list's size; a drop gets a row with a blank Total. The

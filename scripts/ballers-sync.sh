@@ -5,7 +5,12 @@
 # never asks: it skips anything that looks wrong and prints why.
 #
 #   scripts/ballers-sync.sh                     # once
-#   watch -n 3600 scripts/ballers-sync.sh       # every hour (brew install watch)
+#   watch -n 600 scripts/ballers-sync.sh        # every 10 min (brew install watch)
+#
+# It prints two lines: what this run did, and the last change to the week's
+# list with when it happened. A change this script made is remembered in
+# .ballers-sync-last (git-ignored); otherwise, e.g. on a fresh run or after a
+# change made another way, it's the latest entry on the week's Signups tab.
 #
 # One-time setup:
 #   1. Chrome: View -> Developer -> Allow JavaScript from Apple Events.
@@ -94,5 +99,40 @@ end run
 APPLESCRIPT
 )
 
-echo "$(date '+%a %b %-d %-I:%M %p')  $result"
-[[ "$result" != Error:* ]]
+state_file=.ballers-sync-last
+fmt() { date -r "$1" '+%a %b %-d %-I:%M %p'; }
+
+kind='' message='' sheet_ms='' sheet_text=''
+IFS=$'\x1f' read -r kind message sheet_ms sheet_text <<< "$result" || true
+if [[ -z "$message" ]]; then
+  # A plain message (e.g. an AppleScript error, or an older ballers-sync.js).
+  message=$kind
+  [[ "$message" == Error:* ]] && kind=error || kind=unknown
+fi
+
+now=$(date +%s)
+if [[ "$kind" == changed ]]; then
+  printf '%s\t%s\n' "$now" "$message" > "$state_file"
+fi
+
+# The last change: this script's, unless the sheet has a newer one.
+file_time='' file_message=''
+if [[ -f "$state_file" ]]; then
+  IFS=$'\t' read -r file_time file_message < "$state_file" || true
+fi
+sheet_time=0
+if [[ "$sheet_ms" =~ ^[0-9]+$ ]]; then
+  sheet_time=$((sheet_ms / 1000))
+fi
+last=''
+if [[ "$file_time" =~ ^[0-9]+$ ]] && (( file_time + 120 >= sheet_time )); then
+  last="$(fmt "$file_time")  $file_message"
+elif (( sheet_time > 0 )); then
+  last="$(fmt "$sheet_time")  $sheet_text"
+fi
+
+echo "Last run:     $(fmt "$now")  $message"
+if [[ -n "$last" ]]; then
+  echo "Last change:  $last"
+fi
+[[ "$kind" != error ]]

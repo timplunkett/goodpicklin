@@ -16,3 +16,6 @@ apps-script/
 
 # Weekly Instagram stories (npm run story)
 social/story-*.png
+
+# Last change made by scripts/ballers-sync.sh
+.ballers-sync-last
