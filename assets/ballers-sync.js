@@ -197,7 +197,9 @@
     if (result.keptHere && result.keptHere.length) {
       parts.push(`kept ${result.keptHere.length} checked in`);
     }
-    done(`${state.week} (${session}): ${parts.join('; ') || 'no changes'}.`);
+    // Everyone on Ballers is now on the list, plus anyone kept for being checked in.
+    const total = names.length + ((result.keptHere && result.keptHere.length) || 0);
+    done(`${state.week} (${session}): ${parts.join('; ') || 'no changes'}. Now ${total} players.`);
   }
   catch (err) {
     done(`Error: sync failed: ${err.message}`);
