@@ -99,7 +99,9 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   to the script ship with a push; only an API URL change means re-dragging
   the bookmark.
 - `scripts/ballers-sync.sh` (macOS) runs the same script unattended in a
-  background Chrome tab via AppleScript, e.g. `watch -n 3600
+  Chrome tab via AppleScript. It reuses an open tab on the program page
+  (reloading it doesn't raise Chrome) and only makes one when there's none,
+  then puts the previously front app back. Run it with e.g. `watch -n 3600
   scripts/ballers-sync.sh`. Its automatic mode (`data-auto="1"`) never asks:
   it skips when anyone is checked in on the latest week (after a session
   Ballers moves on to next week's players), when the next session's date has

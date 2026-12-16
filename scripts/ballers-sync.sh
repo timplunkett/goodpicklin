@@ -11,11 +11,14 @@
 #   1. Chrome: View -> Developer -> Allow JavaScript from Apple Events.
 #   2. Log in to Ballers in Chrome, open the Good Picklin' program page and
 #      click the GP sync bookmark once, so Chrome remembers the passcode.
-#   3. The first run asks to let your terminal control Google Chrome: allow it.
+#   3. The first run asks to let your terminal control Google Chrome and
+#      System Events: allow both.
 #
-# It opens the program page in a background tab of the front Chrome window,
-# loads assets/ballers-sync.js from goodpicklin.com, waits for the result and
-# closes the tab.
+# It keeps one Ballers tab open for this (the first run makes it, in the front
+# Chrome window, and then puts your previous app back in front). Later runs
+# reload that tab and run assets/ballers-sync.js from goodpicklin.com in it,
+# which doesn't bring Chrome forward. You can drag the tab into its own window
+# and minimize it; just don't close it, or the next run makes a new one.
 
 set -euo pipefail
 
@@ -42,14 +45,31 @@ on run argv
     "s.dataset.api = '" & apiUrl & "'; " & ¬
     "document.body.appendChild(s); return 'started'; })()"
   set outcome to ""
+  -- The app in front now, to put back if making the tab raises Chrome.
+  tell application "System Events" to set frontApp to name of first application process whose frontmost is true
   tell application "Google Chrome"
-    if (count of windows) = 0 then make new window
-    set w to window 1
-    set previousTab to active tab index of w
-    set t to make new tab at end of tabs of w with properties {URL:pageUrl}
-    -- Keep whatever you were looking at in front.
-    set active tab index of w to previousTab
+    set t to missing value
+    repeat with w in windows
+      repeat with candidate in tabs of w
+        if URL of candidate starts with pageUrl then
+          set t to contents of candidate
+          exit repeat
+        end if
+      end repeat
+      if t is not missing value then exit repeat
+    end repeat
+    if t is missing value then
+      if (count of windows) = 0 then make new window
+      set w to window 1
+      set previousTab to active tab index of w
+      set t to make new tab at end of tabs of w with properties {URL:pageUrl}
+      -- Keep whatever you were looking at in front.
+      set active tab index of w to previousTab
+    else
+      tell t to reload
+    end if
     try
+      delay 0.5
       repeat 60 times
         if not (loading of t) then exit repeat
         delay 0.5
@@ -64,8 +84,10 @@ on run argv
     on error message
       set outcome to "Error: " & message
     end try
-    close t
   end tell
+  if frontApp is not "Google Chrome" then
+    tell application "System Events" to set frontmost of application process frontApp to true
+  end if
   if outcome is missing value or outcome is "" then set outcome to "Error: no result after 60 seconds."
   return outcome
 end run
