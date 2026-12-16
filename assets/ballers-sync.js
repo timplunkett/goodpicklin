@@ -1,15 +1,20 @@
 /*
- * "Sync from Ballers" bookmarklet (installed from Host tools on /checkin).
+ * "Sync from Ballers" (installed from Host tools on /checkin as a bookmark, and
+ * run on a schedule by scripts/ballers-sync.sh).
  *
- * The bookmark is a tiny loader that adds this script to whatever page is open,
- * with the check-in API URL in data-api. On the Ballers program page, while
- * logged in, it:
+ * A tiny loader adds this script to the open page, with the check-in API URL in
+ * data-api. On the Ballers program page, while logged in, it:
  *   1. finds the next session and fetches its players from Ballers' own API
  *      (the same request the old console snippet made; it needs the login),
- *   2. reads the latest week from Code.gs and shows what would change,
- *   3. after you confirm, sends the whole list as "replace" (adds missing
- *      players, removes drops unless checked in, logs both to W<n> Signups).
- * The passcode is asked for once and remembered on this browser.
+ *   2. reads the latest week from Code.gs and works out what would change,
+ *   3. sends the whole list as "replace" (adds missing players, removes drops
+ *      unless checked in, logs both to W<n> Signups).
+ *
+ * By hand (bookmark) it shows the changes and asks first. With data-auto="1"
+ * (the scheduled script) it never asks: it skips anything that looks wrong and
+ * writes the outcome to <html data-gp-sync-result>, where the script reads it.
+ * The passcode is asked for once by hand and remembered on this browser; the
+ * automatic mode uses the remembered one.
  */
 (async () => {
   'use strict';
@@ -18,23 +23,41 @@
   const script = document.currentScript || document.querySelector('script[data-goodpicklin-sync]');
   const api = script && script.dataset.api;
   const signupUrl = script && script.dataset.signup;
+  const auto = !!(script && script.dataset.auto === '1');
+
+  // Outcome for the scheduled script (DOM, so any script world can read it).
+  const root = document.documentElement;
+  delete root.dataset.gpSyncResult;
+  const done = (message) => {
+    if (auto) {
+      root.dataset.gpSyncResult = message;
+    }
+    else {
+      alert(message);
+    }
+  };
 
   if (window.__goodPicklinSyncRunning) {
+    if (auto) {
+      root.dataset.gpSyncResult = 'Skipped: a sync is already running.';
+    }
     return;
   }
   window.__goodPicklinSyncRunning = true;
 
   try {
     if (!api) {
-      alert('Good Picklin’ sync: this bookmark is out of date. Drag it from Host tools on goodpicklin.com/checkin again.');
+      done('Good Picklin’ sync: this bookmark is out of date. Drag it from Host tools on goodpicklin.com/checkin again.');
       return;
     }
     if (location.hostname !== 'book.ballers-us.com') {
-      if (/goodpicklin\.com$|localhost|127\.0\.0\.1/.test(location.hostname)) {
-        alert('Drag this link to your bookmarks bar, then click the bookmark on the Ballers program page while logged in.');
-        return;
+      if (auto) {
+        done('Error: not on the Ballers page.');
       }
-      if (signupUrl && confirm('Open the Good Picklin’ page on Ballers? Click the bookmark again once it loads.')) {
+      else if (/goodpicklin\.com$|localhost|127\.0\.0\.1/.test(location.hostname)) {
+        alert('Drag this link to your bookmarks bar, then click the bookmark on the Ballers program page while logged in.');
+      }
+      else if (signupUrl && confirm('Open the Good Picklin’ page on Ballers? Click the bookmark again once it loads.')) {
         location.href = signupUrl;
       }
       return;
@@ -43,17 +66,22 @@
     // 1. The next session and its players, from Ballers.
     const lessonEl = document.querySelector('[data-lesson]');
     if (!lessonEl) {
-      alert('Couldn’t find a session on this page. Make sure you’re logged in to Ballers and on the Good Picklin’ program page.');
+      done('Error: no session found on the Ballers page. Are you logged in to Ballers?');
       return;
     }
     const lessonId = lessonEl.dataset.lesson;
+    const session = sessionLabel(lessonEl, lessonId);
+    if (auto && sessionIsOver(session)) {
+      done(`Skipped: the next Ballers session (${session}) looks like it has already happened.`);
+      return;
+    }
     const response = await fetch(`/api/public/clinics/lesson_players?lesson_id=${encodeURIComponent(lessonId)}`, { cache: 'no-store' });
     if (response.status === 401) {
-      alert('Ballers says you’re not logged in. Log in and try again.');
+      done('Error: Ballers says you’re not logged in. Log in to Ballers in this browser.');
       return;
     }
     if (!response.ok) {
-      alert(`Ballers returned an error (${response.status}). Try reloading the page.`);
+      done(`Error: Ballers returned ${response.status}.`);
       return;
     }
     const data = await response.json();
@@ -61,15 +89,18 @@
       .map(u => String(u.name || '').replace(/\s+/g, ' ').trim())
       .filter(Boolean)
       .reverse();
-    const session = sessionLabel(lessonEl, lessonId);
     if (!names.length) {
-      alert(`Ballers lists no players for ${session}. Nothing was changed.`);
+      done(`Skipped: Ballers lists no players for ${session}.`);
       return;
     }
 
     // 2. The latest week on the sheet.
     let passcode = storageGet();
     if (!passcode) {
+      if (auto) {
+        done('Error: no saved passcode. Click the GP sync bookmark on the Ballers page once to enter it.');
+        return;
+      }
       passcode = (prompt('Good Picklin’ check-in passcode (remembered on this browser):') || '').trim();
       if (!passcode) {
         return;
@@ -82,10 +113,12 @@
     catch (err) {
       if (/passcode/i.test(err.message)) {
         storageSet('');
-        alert('Wrong passcode. Click the bookmark again to re-enter it.');
+        done(auto
+          ? 'Error: wrong passcode. Click the GP sync bookmark on the Ballers page to enter it again.'
+          : 'Wrong passcode. Click the bookmark again to re-enter it.');
       }
       else {
-        alert(`Couldn’t reach the sheet: ${err.message}`);
+        done(`Error: couldn’t reach the sheet: ${err.message}`);
       }
       return;
     }
@@ -98,39 +131,60 @@
     const notListed = players.filter(p => !names.some(n => same(n, p.name)));
     const toRemove = notListed.filter(p => !p.here).map(p => p.name).sort();
     const keep = notListed.filter(p => p.here).map(p => p.name).sort();
+    const removesMost = toRemove.length > 0 && toRemove.length > players.length / 2;
 
     if (!toAdd.length && !toRemove.length) {
-      alert(`${state.week} already matches Ballers (${names.length} players for ${session}).`);
+      done(`No changes: ${state.week} already matches Ballers (${names.length} players for ${session}).`);
       return;
     }
-
-    const lines = [`Ballers ${session}: ${names.length} players`, `→ update ${state.week} on the sheet?`];
-    if (toAdd.length) {
-      lines.push('', `Add ${toAdd.length}: ${list(toAdd)}`);
+    if (auto) {
+      // Once check-in has started, the week's list is the hosts' to manage:
+      // after the session Ballers moves on to next week's players, and those
+      // must not replace this week's before Finish week records no-shows.
+      if (players.some(p => p.here)) {
+        done(`Skipped: players are checked in on ${state.week}. Sync resumes after Start new week.`);
+        return;
+      }
+      if (removesMost) {
+        done(`Skipped: syncing ${session} would remove ${toRemove.length} of ${players.length} on ${state.week}. Check it by hand with the bookmark.`);
+        return;
+      }
     }
-    if (toRemove.length) {
-      lines.push('', `Remove ${toRemove.length}: ${list(toRemove)}`);
-    }
-    if (keep.length) {
-      lines.push('', `Keep (checked in): ${list(keep)}`);
-    }
-    if (toRemove.length && toRemove.length > players.length / 2) {
-      lines.push('', 'That removes most of the list. Is this the right session for this week?');
-    }
-    if (!confirm(lines.join('\n'))) {
-      return;
+    else {
+      const lines = [`Ballers ${session}: ${names.length} players`, `→ update ${state.week} on the sheet?`];
+      if (toAdd.length) {
+        lines.push('', `Add ${toAdd.length}: ${list(toAdd)}`);
+      }
+      if (toRemove.length) {
+        lines.push('', `Remove ${toRemove.length}: ${list(toRemove)}`);
+      }
+      if (keep.length) {
+        lines.push('', `Keep (checked in): ${list(keep)}`);
+      }
+      if (removesMost) {
+        lines.push('', 'That removes most of the list. Is this the right session for this week?');
+      }
+      if (!confirm(lines.join('\n'))) {
+        return;
+      }
     }
 
     // 3. Replace the list.
     const result = await apiPost({ action: 'replace', week: state.week, names, key: passcode });
-    const parts = [`Added ${result.added.length}`, `removed ${result.removed.length}`];
+    const parts = [];
+    if (result.added.length) {
+      parts.push(`added ${result.added.join(', ')}`);
+    }
+    if (result.removed.length) {
+      parts.push(`removed ${result.removed.join(', ')}`);
+    }
     if (result.keptHere && result.keptHere.length) {
       parts.push(`kept ${result.keptHere.length} checked in`);
     }
-    alert(`${state.week}: ${parts.join(', ')}.`);
+    done(`${state.week} (${session}): ${parts.join('; ') || 'no changes'}.`);
   }
   catch (err) {
-    alert(`Good Picklin’ sync failed: ${err.message}`);
+    done(`Error: sync failed: ${err.message}`);
   }
   finally {
     window.__goodPicklinSyncRunning = false;
@@ -151,6 +205,28 @@
       }
     }
     return `session ${id}`;
+  }
+
+  /**
+   * True when a label like "Sat, Dec 19" is before today. No year is shown, so
+   * it's taken to be the year that puts the date closest to today.
+   */
+  function sessionIsOver(label) {
+    const match = label.match(/([A-Z][a-z]{2})[a-z]* (\d{1,2})$/);
+    if (!match) {
+      return false;
+    }
+    const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(match[1]);
+    if (month < 0) {
+      return false;
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const year = today.getFullYear();
+    const date = [year - 1, year, year + 1]
+      .map(y => new Date(y, month, Number(match[2])))
+      .sort((a, b) => Math.abs(a - today) - Math.abs(b - today))[0];
+    return date < today;
   }
 
   function list(items) {

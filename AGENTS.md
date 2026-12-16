@@ -98,6 +98,13 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   previews the changes against the latest week and sends `replace`. Changes
   to the script ship with a push; only an API URL change means re-dragging
   the bookmark.
+- `scripts/ballers-sync.sh` (macOS) runs the same script unattended in a
+  background Chrome tab via AppleScript, e.g. `watch -n 3600
+  scripts/ballers-sync.sh`. Its automatic mode (`data-auto="1"`) never asks:
+  it skips when anyone is checked in on the latest week (after a session
+  Ballers moves on to next week's players), when the next session's date has
+  passed, or when it would remove more than half the list, and reports
+  through `<html data-gp-sync-result>`.
 - Each week has a `W<n> Signups` tab (Time | Total | Active | Limit, with a
   chart). Every add/remove appends a row: Total is the running count of
   sign-ups, Active the list's size; a drop gets a row with a blank Total. The
