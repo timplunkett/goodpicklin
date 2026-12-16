@@ -157,4 +157,12 @@ Lint JavaScript with `npm run lint`.
 
 ## Commits
 
+- Semantic commit messages with a capitalized scope and subject, e.g.
+  `feat(Check-in): Add player lookup`. Scopes so far: `Check-in`, `Story`,
+  `Logo`, `Sign`. Types: `feat` (new feature), `fix` (bug fix), `docs`
+  (documentation only), `style` (formatting, no change in meaning),
+  `refactor` (neither fix nor feature), `perf` (performance), `test` (tests),
+  `build` (build system or external dependencies), `ci` (CI configuration),
+  `chore` (other changes that don't touch source or tests), `revert`
+  (reverts a commit), `task` (planned operational or maintenance change).
 - Do not include Claude session links (`Claude-Session: …`) in commit messages.
