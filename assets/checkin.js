@@ -1159,13 +1159,70 @@
 
   // Start --------------------------------------------------------------------------------------
 
-  /** Shows the Code.gs version (VERSION in Code.gs) at the bottom of the page. */
+  /**
+   * Shows the Code.gs version (VERSION in Code.gs) and when this page was
+   * published at the bottom of the page.
+   */
   function showVersion(data) {
     const el = $('checkin-version');
+    const bits = [];
     // An older Code.gs doesn't send one.
-    el.textContent = data.version ? `v${data.version}` : '';
-    el.hidden = !data.version;
+    if (data.version) {
+      bits.push(`v${data.version}`);
+    }
+    if (BUILD) {
+      const when = new Date(BUILD * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      bits.push(`page from ${when}`);
+    }
+    el.textContent = bits.join(' · ');
+    el.hidden = !bits.length;
   }
+
+  // New version banner -------------------------------------------------------------------------
+
+  // When this copy of the page was built. A home-screen app can stay open for
+  // days, so check now and then whether the site has been pushed since.
+  const BUILD = Number(root.dataset.build) || 0;
+  const UPDATE_CHECK_MS = 2 * 60 * 1000;
+  let lastUpdateCheck = 0;
+
+  async function checkForUpdate() {
+    if (!BUILD || !$('checkin-update').hidden || Date.now() - lastUpdateCheck < 30000) {
+      return;
+    }
+    lastUpdateCheck = Date.now();
+    try {
+      const response = await fetch(new URL('/checkin-build.json', location.href), { cache: 'no-store' });
+      const data = await response.json();
+      if (Number(data.build) > BUILD) {
+        $('checkin-update').hidden = false;
+      }
+    }
+    catch {
+      // Offline or not published yet: try again later.
+    }
+  }
+
+  $('checkin-update').addEventListener('click', () => {
+    // Reloading now would drop changes that haven't reached the sheet.
+    if (queue.length) {
+      toast('Still saving. Try again in a moment.');
+      return;
+    }
+    location.reload();
+  });
+
+  checkForUpdate();
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      checkForUpdate();
+    }
+  }, UPDATE_CHECK_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      checkForUpdate();
+    }
+  });
 
   /** The most recent Saturday (today, if it is one), as YYYY-MM-DD. */
   function lastSaturday() {

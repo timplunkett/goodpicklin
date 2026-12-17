@@ -11,7 +11,8 @@ stylesheets:
 scripts:
   - /assets/checkin.js
 ---
-<div id="checkin" data-api="{{ site.checkin_api_url }}">
+<div id="checkin" data-api="{{ site.checkin_api_url }}" data-build="{{ site.time | date: '%s' }}">
+  <button id="checkin-update" class="checkin-update" type="button" hidden>New version available. Tap to reload.</button>
   <p id="checkin-boot" class="checkin-muted">Loading…</p>
 
   <form id="checkin-login" class="section checkin-login" hidden>

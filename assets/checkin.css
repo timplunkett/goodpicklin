@@ -396,6 +396,25 @@
 .checkin-dialog .checkin-known-level { margin-top: 0.35rem; }
 .checkin-known .button { margin-top: 0.6rem; }
 
+/* New version banner: across the top, above everything, until tapped. */
+.checkin-update {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.75rem;
+  border: 0;
+  background: var(--ball);
+  color: #1d2a14;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
 /* Toast */
 .checkin-toast {
   pointer-events: none;

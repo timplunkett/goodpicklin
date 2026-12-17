@@ -1,0 +1,9 @@
+---
+layout: null
+permalink: /checkin-build.json
+---
+{%- comment -%}
+  When the site was last built (seconds since 1970). /checkin compares it with
+  the build it was loaded from and offers a reload when there's a newer one.
+{%- endcomment -%}
+{"build": {{ site.time | date: '%s' }}}

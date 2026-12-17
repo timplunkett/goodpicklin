@@ -19,9 +19,14 @@
   {%- if page.app_title %}
   <meta name="apple-mobile-web-app-title" content="{{ page.app_title }}">
   {%- endif %}
-  <link rel="stylesheet" href="{{ '/assets/main.css' | relative_url }}">
+  {%- comment -%}
+    ?v= (the build time) makes browsers fetch CSS and JS again after each
+    push instead of using a cached copy for up to 10 minutes.
+  {%- endcomment %}
+  {%- assign build = site.time | date: '%s' %}
+  <link rel="stylesheet" href="{{ '/assets/main.css' | relative_url }}?v={{ build }}">
   {%- for stylesheet in page.stylesheets %}
-  <link rel="stylesheet" href="{{ stylesheet | relative_url }}">
+  <link rel="stylesheet" href="{{ stylesheet | relative_url }}?v={{ build }}">
   {%- endfor %}
 </head>
 <body class="{{ page.body_class }}">
@@ -60,7 +65,7 @@
     </div>
   </footer>
   {%- for script in page.scripts %}
-  <script src="{{ script | relative_url }}"></script>
+  <script src="{{ script | relative_url }}?v={{ build }}"></script>
   {%- endfor %}
 </body>
 </html>

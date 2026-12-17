@@ -33,7 +33,7 @@ hard-coding the URL.
 | `_layouts/default.html` | The only layout. Pages can set `stylesheets:`, `scripts:`, `body_class:` and `noindex:` in front matter. |
 | `index.html` | Homepage (persona 2) |
 | `levels.md`, `assets/levels.js`, `assets/levels.css` | Skill level quiz at `/levels` (persona 1) |
-| `checkin.html`, `assets/checkin.js`, `assets/checkin.css` | Host check-in at `/checkin` (noindex, not linked) |
+| `checkin.html`, `assets/checkin.js`, `assets/checkin.css`, `checkin-build.json` | Host check-in at `/checkin` (noindex, not linked) |
 | `apps-script/Code.gs` | Apps Script web app behind `/checkin` (not published by Jekyll) |
 | `sign.html`, `assets/sign.css`, `assets/qr-*.svg` | Printable court sign at `/sign` (noindex, not linked) |
 | `assets/logo.svg`, `assets/logo-dark.svg` (always outlined; the header picks it in dark mode), `assets/logo.png`, `assets/og-image.png`, `assets/icons/`, `favicon.*`, `apple-touch-icon.png` | Logo, favicons, home-screen icons and the link-preview image (listed for Android in `site.webmanifest` and `checkin.webmanifest`). All are generated from `design/logo-figma.svg` by `npm run logo` (`scripts/build-logo.mjs`); don't edit them by hand. |
@@ -146,6 +146,13 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
 - `checkin.webmanifest` (set with `manifest:` in the page's front matter) makes
   "Add to Home screen" open `/checkin` as a standalone app. Without it Chrome
   uses `site.webmanifest`, whose `start_url` is the homepage.
+- The page knows its build time (`site.time`, in `data-build`) and checks
+  `/checkin-build.json` on load, every 2 minutes and when the app comes back
+  to the front. If the site has been pushed since, a banner offers a reload
+  (held while saves are pending). The layout adds `?v=<build time>` to CSS
+  and JS so a reload gets fresh files despite GitHub Pages' 10-minute cache.
+  The bottom of Host tools shows the Code.gs version and when the page was
+  built. A home-screen install never needs re-adding for an update.
 - POSTs are sent as `text/plain` JSON: Apps Script can't answer a CORS
   preflight.
 
