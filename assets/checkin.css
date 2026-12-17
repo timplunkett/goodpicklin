@@ -84,6 +84,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
+.checkin-level-chip--none { border-style: dashed; border-color: var(--border); background: transparent; }
 .checkin-level-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
 .checkin-levels-count { font-weight: 700; }
 

@@ -27,6 +27,8 @@
   // Levels chosen from the level chips (any number); narrows the list on every
   // tab except Need level, where no one has a level.
   const levelFilter = new Set();
+  // Key for the "No level" chip in levelFilter.
+  const NO_LEVEL = '';
   let query = '';
   let editing = null;
 
@@ -356,24 +358,25 @@
 
     // Chips count players per level within the current tab, and filter the
     // list when tapped. Levels typed in the sheet that aren't in the dropdown
-    // are added at the end. No chips on Need level: no one there has a level.
+    // are added at the end, then a "No level" chip for players without one
+    // (on Not here: who'll need the quiz). No chips on Need level: no one
+    // there has a level.
     const inTab = state.players.filter(FILTERS[filter]);
     const counts = new Map();
     inTab.forEach(p => {
-      if (p.level) {
-        counts.set(p.level, (counts.get(p.level) || 0) + 1);
-      }
+      const level = p.level || NO_LEVEL;
+      counts.set(level, (counts.get(level) || 0) + 1);
     });
     const useLevels = filter !== 'unleveled';
-    const chipLevels = !useLevels ? [] : [...state.levels, ...[...counts.keys()].filter(l => !state.levels.includes(l))]
+    const chipLevels = !useLevels ? [] : [...state.levels, ...[...counts.keys()].filter(l => l !== NO_LEVEL && !state.levels.includes(l)), NO_LEVEL]
       // Keep selected chips even at zero, so they can be switched off.
       .filter(level => counts.get(level) || levelFilter.has(level));
     $('checkin-levels').replaceChildren(...chipLevels.map(level => {
-      const button = el('button', 'checkin-level-chip');
+      const button = el('button', 'checkin-level-chip' + (level === NO_LEVEL ? ' checkin-level-chip--none' : ''));
       button.type = 'button';
       button.dataset.level = level;
       button.setAttribute('aria-pressed', String(levelFilter.has(level)));
-      button.append(el('span', 'checkin-levels-name', level), el('span', 'checkin-levels-count', String(counts.get(level) || 0)));
+      button.append(el('span', 'checkin-levels-name', level === NO_LEVEL ? 'No level' : level), el('span', 'checkin-levels-count', String(counts.get(level) || 0)));
       const item = el('li');
       item.append(button);
       return item;
@@ -387,7 +390,7 @@
     const q = query.trim().toLowerCase();
     const levelsOn = useLevels && levelFilter.size > 0;
     const shown = inTab
-      .filter(p => !levelsOn || levelFilter.has(p.level))
+      .filter(p => !levelsOn || levelFilter.has(p.level || NO_LEVEL))
       .filter(p => !q || p.name.toLowerCase().includes(q))
       .sort(byName);
 
@@ -409,7 +412,10 @@
         text = `No one matching “${query.trim()}” in this view.`;
       }
       else if (levelsOn) {
-        text = `No one at ${[...levelFilter].join(' or ')} in this view.`;
+        const labels = [...levelFilter].map(l => l === NO_LEVEL ? 'no level' : l);
+        text = levelFilter.size === 1 && levelFilter.has(NO_LEVEL)
+          ? 'No one without a level in this view.'
+          : `No one at ${labels.join(' or ')} in this view.`;
       }
       else if (!state.players.length) {
         text = 'No players yet. Paste sign-ups under Host tools.';
