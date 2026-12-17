@@ -191,13 +191,25 @@
 .player-text { display: grid; min-width: 0; }
 .player-name { font-size: 1.0625rem; font-weight: 700; }
 .player-meta {
-  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.35rem;
   color: var(--muted);
   font-size: 0.875rem;
-  text-overflow: ellipsis;
+}
+.player-meta-text { white-space: nowrap; }
+.player-meta-text.is-new { color: var(--accent); font-weight: 600; }
+.player-tag {
+  padding: 0 0.45rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
   white-space: nowrap;
 }
-.player-meta.is-new { color: var(--accent); font-weight: 600; }
 
 .player-level {
   flex: none;
@@ -304,6 +316,47 @@
 .checkin .checkin-level-option--none label { border-style: dashed; color: var(--muted); }
 .checkin-level-option input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .checkin-level-option input:focus-visible + label { outline: 3px solid var(--ball); outline-offset: 2px; }
+
+/* Tags: toggle chips, any number at once. */
+.checkin-tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.checkin-tag-option input { position: absolute; opacity: 0; pointer-events: none; }
+.checkin .checkin-tag-option label {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.checkin-tag-option label:active { background: var(--accent-soft); }
+.checkin-tag-option input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.checkin-tag-option input:focus-visible + label { outline: 3px solid var(--ball); outline-offset: 2px; }
+
+/* Tag colors: the pills on the list, and picked chips in the dialog. Tags
+   typed in the sheet that aren't listed here keep the plain style. They're
+   pale, so the text stays dark in dark mode too. */
+[data-tag="FPC"] { --tag-color: #e1d0f2; }
+[data-tag="Ballers"] { --tag-color: #e1e1e1; }
+[data-tag="Bounce"] { --tag-color: #d0ebf2; }
+[data-tag="CPL"] { --tag-color: #f2edd0; }
+.player-tag:is([data-tag="FPC"], [data-tag="Ballers"], [data-tag="Bounce"], [data-tag="CPL"]) {
+  border-color: var(--tag-color);
+  background: var(--tag-color);
+  color: #1d2a14;
+}
+.checkin-tag-option:is([data-tag="FPC"], [data-tag="Ballers"], [data-tag="Bounce"], [data-tag="CPL"]) input:checked + label {
+  border-color: var(--tag-color);
+  background: var(--tag-color);
+  color: #1d2a14;
+}
 
 /* Add dialog: returning-player lookup */
 .checkin .checkin-new-hint { margin: 0.35rem 0 0; font-size: 0.875rem; }

@@ -84,6 +84,12 @@ at once. The Google Sheet ("Good Picklin' v1") stays the source of truth:
   Descriptions until a host types over them. A `Flag` checkbox column (added
   by the script on first use, found by its header) marks players whose notes
   need updating; Finish week asks for those notes first and clears the flags.
+- Tags (`TAGS` in `Code.gs`: FPC, Ballers, Bounce, CPL) are a comma-separated
+  `Tags` column in Descriptions and on week tabs (found by header, added on
+  first use; on week tabs a lookup like Notes until a host changes it). The
+  list shows a player's tags; Notes appear only in the player dialog.
+  `previewTags()` / `migrateTags()` (run from the Apps Script editor) moved
+  tags out of Notes.
 - Sign-ups: "Add a player" adds one person. Host tools → "Replace the
   sign-up list" takes the *whole* Ballers list: missing names are added and
   names not on it are removed (never anyone checked in), after a preview. The

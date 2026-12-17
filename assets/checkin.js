@@ -18,8 +18,8 @@
   const api = root.dataset.api;
 
   let passcode = storageGet(KEY_STORAGE);
-  let state = { week: '', levels: [], players: [] };
-  // Everyone in Descriptions (name, level, notes, signups, visits, last), for
+  let state = { week: '', levels: [], tags: [], players: [] };
+  // Everyone in Descriptions (name, level, notes, tags, signups, visits, last), for
   // looking up returning players in the Add dialog and showing no-shows. Loaded separately from the polled
   // state because it only changes when a week is finished.
   let roster = [];
@@ -147,9 +147,11 @@
     state = {
       week: data.week,
       levels: data.levels || [],
+      // An older Code.gs sends no tags; then the Tags picker stays hidden.
+      tags: data.tags || [],
       players: (data.players || []).map(player => {
-        const merged = { ...player };
-        for (const field of ['here', 'level', 'notes', 'flag']) {
+        const merged = { ...player, tags: player.tags || [] };
+        for (const field of ['here', 'level', 'notes', 'flag', 'tags']) {
           const key = pendingKey(player.name, field);
           if (pending.has(key)) {
             merged[field] = pending.get(key);
@@ -448,13 +450,14 @@
       const n = visits(player);
       metaBits.push(`${n} visit${n === 1 ? '' : 's'}`);
     }
-    if (player.notes) {
-      metaBits.push(player.notes);
-    }
-    const meta = el('span', 'player-meta', metaBits.join(' · '));
-    if (isNew(player)) {
-      meta.classList.add('is-new');
-    }
+    // Notes are only shown in the player dialog; tags are short enough for the list.
+    const meta = el('span', 'player-meta');
+    meta.append(el('span', 'player-meta-text' + (isNew(player) ? ' is-new' : ''), metaBits.join(' · ')));
+    (player.tags || []).forEach(tag => {
+      const pill = el('span', 'player-tag', tag);
+      pill.dataset.tag = tag;
+      meta.append(pill);
+    });
     text.append(meta);
     toggle.append(el('span', 'player-check'), text);
 
@@ -495,6 +498,31 @@
     }));
   }
 
+  /** Toggle chips for the tags: the usual ones plus any others the player has. */
+  function renderTagPicker(container, groupName, selected) {
+    const options = [...state.tags, ...selected.filter(t => !state.tags.includes(t))];
+    container.replaceChildren(...options.map((tag, i) => {
+      const id = `${groupName}-${i}`;
+      const wrap = el('div', 'checkin-tag-option');
+      wrap.dataset.tag = tag;
+      const input = el('input');
+      input.type = 'checkbox';
+      input.id = id;
+      input.value = tag;
+      input.checked = selected.includes(tag);
+      const label = el('label', '', tag);
+      label.htmlFor = id;
+      wrap.append(input, label);
+      return wrap;
+    }));
+  }
+
+  function pickedTags(container) {
+    return [...container.querySelectorAll('input:checked')].map(input => input.value);
+  }
+
+  const sameTags = (a, b) => a.length === b.length && a.every((t, i) => t === b[i]);
+
   function pickedLevel(container) {
     const checked = container.querySelector('input:checked');
     // null: nothing picked (e.g. a level typed in the sheet that isn't an option).
@@ -523,6 +551,8 @@
       ? `${history} · ${missed} no-show${missed === 1 ? '' : 's'} (${entry.visits} of ${entry.signups} sign-ups)`
       : history;
     renderPicker($('checkin-player-levels'), 'player-level', player.level || '', true);
+    renderTagPicker($('checkin-player-tags'), 'player-tag', player.tags || []);
+    $('checkin-player-tags-set').hidden = !state.tags.length;
     $('checkin-player-notes').value = player.notes || '';
     $('checkin-player-flag').checked = player.flag === true;
     const dialog = $('checkin-player');
@@ -544,6 +574,12 @@
     }
     if (notes !== (player.notes || '')) {
       change(player, 'notes', notes);
+    }
+    if (state.tags.length) {
+      const tags = pickedTags($('checkin-player-tags'));
+      if (!sameTags(tags, player.tags || [])) {
+        change(player, 'tags', tags);
+      }
     }
     const flag = $('checkin-player-flag').checked;
     if (flag !== (player.flag === true)) {
@@ -733,6 +769,9 @@
       if (newKnown.last) {
         bits.push(`last ${prettyDate(newKnown.last)}`);
       }
+      if (newKnown.tags && newKnown.tags.length) {
+        bits.push(newKnown.tags.join(', '));
+      }
       if (newKnown.notes) {
         bits.push(newKnown.notes);
       }
@@ -860,8 +899,8 @@
     const here = $('checkin-new-here').checked;
     // Show them right away; the next sync fills in the row number.
     state.players.push(known
-      ? { row: 0, name, here, level: level || known.level, notes: known.notes, history: '', visits: known.visits }
-      : { row: 0, name, here, level, notes: '', history: '', visits: 0 });
+      ? { row: 0, name, here, level: level || known.level, notes: known.notes, tags: known.tags || [], history: '', visits: known.visits }
+      : { row: 0, name, here, level, notes: '', tags: [], history: '', visits: 0 });
     query = '';
     $('checkin-search').value = '';
     render();
