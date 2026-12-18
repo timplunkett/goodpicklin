@@ -81,7 +81,10 @@ on run argv
       end repeat
       delay 1
       execute t javascript loader
-      repeat 60 times
+      -- Apps Script can be slow: a sync that adds players often takes over
+      -- a minute, and giving up early loses its result (the change still
+      -- happens, but is not remembered in .ballers-sync-last).
+      repeat 180 times
         delay 1
         set outcome to execute t javascript "document.documentElement.dataset.gpSyncResult || ''"
         if outcome is not missing value and outcome is not "" then exit repeat
@@ -93,7 +96,7 @@ on run argv
   if frontApp is not "Google Chrome" then
     tell application "System Events" to set frontmost of application process frontApp to true
   end if
-  if outcome is missing value or outcome is "" then set outcome to "Error: no result after 60 seconds."
+  if outcome is missing value or outcome is "" then set outcome to "Error: no result after 3 minutes. The sheet may still have changed."
   return outcome
 end run
 APPLESCRIPT
